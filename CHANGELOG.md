@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- `Persist` per zone: each zone section can have its own `Persist=0/1` (else `[General] Persist`), e.g. keep
-  the Deform, Vehicles and Collision damage but repair the Camera
-
 ## v1.0.0
 
 First public release.
@@ -23,6 +18,7 @@ First public release.
 - **Learning mode**: fills the blacklist on its own (batches split until the culprit is found, automatic restart
   and save loading, faster game, player teleported around the map, several passes)
 - **Sync** mode for coop (SA:COOP): the same zones at the same moment on both PCs, from the clock and a shared seed
+- `Persist` per zone: keep the Deform, Vehicles and Collision damage, repair the Camera, Visual and Hud
 
 ### Fixed before release
 - the freeze watchdog took the game being in the background (alt-tab) for a freeze
