@@ -1,0 +1,7 @@
+build/
+*.log
+*.asi
+*.pkl
+SA.Randomizer.suspects.txt
+SA.Randomizer.learn.txt
+docs/v1-src/

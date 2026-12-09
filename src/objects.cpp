@@ -1,0 +1,426 @@
+#include "objects.h"
+#include "safety.h"
+#include "undo.h"
+#include "zones.h"
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <unordered_set>
+#include <vector>
+#include <windows.h>
+
+namespace Objects {
+namespace {
+
+bool g_playable = true;
+std::unordered_set<uint32_t> g_ptrKeys;   // kind<<16 | dword offset seen holding a pointer
+
+// Sources: where the objects are.
+enum Kind : uint8_t {
+    K_PedPool, K_VehPool, K_Handling, K_WeaponInfo, K_ModelInfo,
+    K_ObjPool, K_VehModel, K_ColModel, K_ColSphere, K_ColBox, K_ColVertex, K_PathNode, K_NearCol, K_NearMesh,
+    KindCount
+};
+const char* const KindName[KindCount] = {"ped", "vehicle", "handling", "weaponinfo", "modelinfo", "object",
+                                         "vehmodel", "colmodel", "colsphere", "colbox", "colvertex", "pathnode",
+                                         "nearcol", "nearmesh"};
+
+constexpr uintptr_t ObjPool = 0xB7449C, ObjStride = 0x19C;   // CPools::ms_pObjectPool, CObject (0x40951A)
+constexpr uintptr_t ModelPtrs = 0xA9B0C8;                     // CModelInfo::ms_modelInfoPtrs[20000]
+constexpr uintptr_t ThePaths = 0x96F050;                      // CPathFind
+// CPathFind: node arrays per area +0x804, node counts +0xFA4 (vehicle nodes +0x10C4 first, then peds);
+// CPathNode 0x1C: position int16 x,y,z at +8 (1/8 m), path width +0x16 (CPathFind::FindNodeClosestToCoors 0x452853)
+constexpr uintptr_t PathNodes = ThePaths + 0x804, PathCount = ThePaths + 0xFA4;
+
+// A byte range [lo, hi) of every object of a kind, given to a zone. The ranges follow the class layout:
+// CEntity header 0x00..0x44 (vtable, matrix, RW object, flags, model index) is nobody's.
+struct Range { uint8_t zone; Kind kind; uint16_t lo, hi; };
+const Range Ranges[] = {
+    // CPhysical (peds, vehicles, objects): speeds, forces, mass, drag, buoyancy, centre of mass...
+    {Z_Physics, K_PedPool, 0x44, 0x9C}, {Z_Physics, K_PedPool, 0xA0, 0xB8},
+    {Z_Physics, K_VehPool, 0x44, 0x9C}, {Z_Physics, K_VehPool, 0xA0, 0xB8},
+    {Z_Physics, K_ObjPool, 0x44, 0x9C}, {Z_Physics, K_ObjPool, 0xA0, 0xB8},
+    {Z_Physics, K_ObjPool, 0x138, 0x19C},   // CObject: health, break state, object flags...
+    // ... elasticity, then the collision records, impulses, damage and contact entities
+    {Z_Collision, K_PedPool, 0x9C, 0xA0}, {Z_Collision, K_PedPool, 0xB8, 0x138},
+    {Z_Collision, K_VehPool, 0x9C, 0xA0}, {Z_Collision, K_VehPool, 0xB8, 0x138},
+    {Z_Collision, K_ObjPool, 0x9C, 0xA0}, {Z_Collision, K_ObjPool, 0xB8, 0x138},
+    // collision models of every model: bounding box and sphere, the spheres, the boxes, the mesh
+    {Z_Collision, K_ColModel, 0x00, 0x28}, {Z_Collision, K_ColSphere, 0x00, 0x10},
+    {Z_Collision, K_ColBox, 0x00, 0x18}, {Z_Collision, K_ColVertex, 0, 6}, {Z_Collision, K_ColVertex, 0, 6},
+    // CPed's own part: AI, intelligence, stats, health, weapons slots, anims...
+    {Z_Peds, K_PedPool, 0x138, 0x7C4},
+    // CVehicle and its subclass (automobile, bike, boat...), the autopilot cut out
+    {Z_Vehicles, K_VehPool, 0x138, 0x390}, {Z_Vehicles, K_VehPool, 0x428, 0xA18},
+    // the whole handling entry of every model, and the vehicle model infos (wheels, seats, colours, parts...)
+    {Z_Vehicles, K_Handling, 0x00, 0xE0}, {Z_Vehicles, K_VehModel, 0x20, 0x308},
+    // CAutoPilot (CVehicle +0x390, 0x98 bytes): path nodes, driving style, cruise speed, mission...
+    {Z_Traffic, K_VehPool, 0x390, 0x428},
+    // the road network itself: where the nodes are, how wide the roads are
+    {Z_Traffic, K_PathNode, 0x08, 0x0E}, {Z_Traffic, K_PathNode, 0x08, 0x0E}, {Z_Traffic, K_PathNode, 0x16, 0x17},
+    // CWeaponInfo, all of it
+    {Z_Weapons, K_WeaponInfo, 0x00, 0x70},
+    // CBaseModelInfo: hash, refs, txd, alpha, 2dfx, flags (Visual); collision, draw distance (Lod)
+    {Z_Visual, K_ModelInfo, 0x04, 0x14}, {Z_Lod, K_ModelInfo, 0x14, 0x1C},
+    // the world around the player: the collision mesh and the drawn mesh of the buildings and objects there
+    {Z_Deform, K_NearCol, 0, 6}, {Z_Deform, K_NearMesh, 0, 12}, {Z_Deform, K_NearMesh, 0, 12},
+};
+constexpr int RangeCount = int(sizeof Ranges / sizeof Ranges[0]);
+
+int g_ranges[ZoneCount][16];   // per zone: indexes into Ranges (picked evenly: small ones get their turn)
+int g_rangeCount[ZoneCount];
+int g_bytes[ZoneCount];
+
+uintptr_t HandlingBase() {   // CVehicle::SetModelIndex "lea eax, [eax + table]" (a limit adjuster moves it)
+    const uint8_t* p = reinterpret_cast<const uint8_t*>(0x6B0BA2);
+    return (p[0] == 0x8D && p[1] == 0x80) ? *reinterpret_cast<const uint32_t*>(p + 2) : 0xC2B9DC;
+}
+
+uintptr_t PlayerPed() { return Mem<uintptr_t>(Addr::PlayerPed); }
+uintptr_t PlayerVehicle() {   // FindPlayerVehicle: +0x58C when the "in a vehicle" flag (0x100 of +0x46C) is set
+    const uintptr_t p = PlayerPed();
+    return (p && (Mem<uint32_t>(p + 0x46C) & 0x100)) ? Mem<uintptr_t>(p + 0x58C) : 0;
+}
+
+// A random live object of a pool.
+bool PoolPick(uintptr_t poolAddr, uintptr_t stride, Rng& rng, uintptr_t& obj, uint16_t& slot, uint32_t& gen) {
+    const uintptr_t pool = Mem<uintptr_t>(poolAddr);
+    if (!pool) return false;
+    const uintptr_t base = Mem<uintptr_t>(pool);
+    const uint8_t* flags = Mem<uint8_t*>(pool + 4);
+    const int size = Mem<int>(pool + 8);
+    if (!base || !flags || size <= 0 || size > MaxPoolSize) return false;
+    for (int tries = 0; tries < 16; ++tries) {
+        const int i = rng.Int(size);
+        if (flags[i] & 0x80) continue;
+        obj = base + uintptr_t(i) * stride;
+        if (g_playable && (obj == PlayerPed() || obj == PlayerVehicle())) continue;
+        slot = uint16_t(i);
+        gen = flags[i];
+        return true;
+    }
+    return false;
+}
+
+bool PointsToMemory(uint32_t v) {
+    if (v < 0x10000 || v >= 0x80000000u) return false;
+    MEMORY_BASIC_INFORMATION mbi{};
+    return VirtualQuery(reinterpret_cast<void*>(uintptr_t(v)), &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT;
+}
+
+bool LooksLikeFloat(uint32_t bits) {
+    float f;
+    memcpy(&f, &bits, 4);
+    const float a = std::fabs(f);
+    return std::isfinite(f) && a > 1e-5f && a < 1e7f;
+}
+
+uintptr_t ColModelOf(int id) {   // CBaseModelInfo +0x14
+    const uintptr_t mi = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(id));
+    return mi ? Mem<uintptr_t>(mi + 0x14) : 0;
+}
+
+// CCollisionData (CColModel +0x2C, see 0x411B40): counts u16 spheres +0, boxes +2, triangles +4; arrays:
+// spheres +0x08 (0x14 each), boxes +0x0C (0x1C each), vertices +0x14 (int16 x,y,z, 1/128 m), triangles +0x18
+// (u16 a,b,c, then surface and light: 8 each).
+struct ColPick { uintptr_t col, data; int id; };
+bool PickCol(Rng& rng, bool needData, ColPick& c) {
+    for (int tries = 0; tries < 16; ++tries) {
+        c.id = rng.Int(20000);
+        c.col = ColModelOf(c.id);
+        if (!c.col || !PointsToMemory(uint32_t(c.col))) continue;
+        c.data = Mem<uintptr_t>(c.col + 0x2C);
+        if (needData && (!c.data || !PointsToMemory(uint32_t(c.data)))) continue;
+        return true;
+    }
+    return false;
+}
+
+// ---- the world around the player ----------------------------------------------------------------------------
+// Models of the buildings (0xB74498), dummies (0xB744A0) and objects within NearRadius of the player, listed
+// again every second. CEntity: model index int16 +0x22. Pools of 0x38-byte entities (CBuilding, CDummy).
+constexpr uintptr_t BuildingPool = 0xB74498, DummyPool = 0xB744A0, EntityStride = 0x38;
+constexpr float NearRadius = 70.0f;
+std::vector<uint16_t> g_near;
+DWORD g_nearAt = 0;
+
+const float* EntityPos(uintptr_t e) {
+    const uintptr_t m = Mem<uintptr_t>(e + 0x14);
+    return m ? &Mem<float>(m + 0x30) : &Mem<float>(e + 0x04);
+}
+
+void ListNear() {
+    g_nearAt = GetTickCount();
+    g_near.clear();
+    const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
+    if (!ped) return;
+    const float* p = EntityPos(ped);
+    const float px = p[0], py = p[1], r2 = NearRadius * NearRadius;
+    std::unordered_set<uint16_t> seen;
+    auto scan = [&](uintptr_t poolAddr, uintptr_t stride) {
+        const uintptr_t pool = Mem<uintptr_t>(poolAddr);
+        if (!pool) return;
+        const uintptr_t base = Mem<uintptr_t>(pool);
+        const uint8_t* flags = Mem<uint8_t*>(pool + 4);
+        const int size = Mem<int>(pool + 8);
+        if (!base || !flags || size <= 0 || size > MaxPoolSize) return;
+        for (int i = 0; i < size; ++i) {
+            if (flags[i] & 0x80) continue;
+            const uintptr_t e = base + uintptr_t(i) * stride;
+            const float* q = EntityPos(e);
+            const float dx = q[0] - px, dy = q[1] - py;
+            if (dx * dx + dy * dy > r2) continue;
+            const int id = Mem<int16_t>(e + 0x22);
+            if (id > 0 && id < 20000 && seen.insert(uint16_t(id)).second) g_near.push_back(uint16_t(id));
+        }
+    };
+    scan(BuildingPool, EntityStride);
+    scan(DummyPool, EntityStride);
+    scan(ObjPool, ObjStride);
+}
+
+// The drawn mesh of an atomic model (CBaseModelInfo +0x1C: RpAtomic, type byte 1; clumps are left alone).
+// RpAtomic +0x18 geometry; RpGeometry: lock flags +0x0C, vertex count +0x14, morph target +0x5C, whose
+// vertices (RwV3d) are at +0x14 (RpAtomicSetGeometry 0x74B151, RpGeometryLock 0x74C7D0).
+uintptr_t GeometryOf(int id) {
+    const uintptr_t mi = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(id));
+    if (!mi) return 0;
+    const uintptr_t atomic = Mem<uintptr_t>(mi + 0x1C);
+    if (!atomic || Mem<uint8_t>(atomic) != 1) return 0;
+    const uintptr_t geo = Mem<uintptr_t>(atomic + 0x18);
+    if (!geo || !PointsToMemory(uint32_t(geo))) return 0;
+    return geo;
+}
+
+// A changed vertex is only seen once the geometry is instanced again: lock + unlock the vertices.
+struct Touched { uint16_t id; uintptr_t geo; };
+std::vector<Touched> g_touched;
+bool g_meshDirty = false;
+void Reinstance(uintptr_t geo) {
+    reinterpret_cast<uintptr_t(__cdecl*)(uintptr_t, int)>(0x74C7D0)(geo, 2);   // RpGeometryLock(vertices)
+    reinterpret_cast<uintptr_t(__cdecl*)(uintptr_t)>(0x74C800)(geo);            // RpGeometryUnlock
+}
+
+int16_t Nudge(int16_t v, float metres, float unit, Rng& rng) {   // v + up to +-metres, in the array's units
+    int n = int(v) + int(rng.Range(-1.0f, 1.0f) * metres * unit);
+    n = n < -32768 ? -32768 : n > 32767 ? 32767 : n;
+    return int16_t(n);
+}
+}  // namespace
+
+void Init(bool playable) {
+    g_playable = playable;
+    for (int r = 0; r < RangeCount; ++r) {
+        const int z = Ranges[r].zone;
+        if (g_rangeCount[z] < 16) g_ranges[z][g_rangeCount[z]++] = r;
+        g_bytes[z] += Ranges[r].hi - Ranges[r].lo;
+    }
+}
+
+int Bytes(int zone) { return g_bytes[zone]; }
+
+bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
+    if (!g_rangeCount[zone]) return false;
+    const Range* r = &Ranges[g_ranges[zone][shared.Int(g_rangeCount[zone])]];
+    const bool pool = r->kind == K_PedPool || r->kind == K_VehPool || r->kind == K_ObjPool;
+    Rng& rng = pool ? local : shared;
+    uintptr_t obj = 0;
+    t = Target{};
+    t.shared = !pool;
+    switch (r->kind) {
+    case K_PedPool:
+        if (!PoolPick(PedPool, PedStride, rng, obj, t.slot, t.gen)) return false;
+        t.pool = 1;
+        break;
+    case K_VehPool:
+        if (!PoolPick(VehPool, VehStride, rng, obj, t.slot, t.gen)) return false;
+        t.pool = 2;
+        break;
+    case K_ObjPool:
+        if (!PoolPick(ObjPool, ObjStride, rng, obj, t.slot, t.gen)) return false;
+        t.pool = 3;
+        break;
+    case K_Handling: obj = HandlingBase() + 0xE0u * uintptr_t(rng.Int(210)); break;
+    case K_WeaponInfo: obj = 0xC8AAB8u + 0x70u * uintptr_t(rng.Int(80)); break;
+    case K_ModelInfo: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(rng.Int(20000))); break;
+    case K_VehModel: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(400 + rng.Int(212))); break;
+    case K_ColModel: {
+        ColPick c;
+        if (!PickCol(rng, false, c)) return false;
+        obj = c.col;
+        t.pool = 4; t.slot = uint16_t(c.id); t.gen = uint32_t(c.col);
+        break;
+    }
+    case K_ColSphere: case K_ColBox: {
+        ColPick c;
+        if (!PickCol(rng, true, c)) return false;
+        const bool sphere = r->kind == K_ColSphere;
+        const int n = Mem<uint16_t>(c.data + (sphere ? 0 : 2));
+        const uintptr_t arr = Mem<uintptr_t>(c.data + (sphere ? 0x08 : 0x0C));
+        if (n <= 0 || n > 10000 || !arr) return false;
+        obj = arr + uintptr_t(rng.Int(n)) * (sphere ? 0x14u : 0x1Cu);
+        t.pool = 5; t.slot = uint16_t(c.id); t.gen = uint32_t(c.data);
+        break;
+    }
+    case K_ColVertex: {   // a corner of a random triangle of the mesh moves by up to a few metres
+        ColPick c;
+        if (!PickCol(rng, true, c)) return false;
+        const int n = Mem<uint16_t>(c.data + 4);
+        const uintptr_t verts = Mem<uintptr_t>(c.data + 0x14), tris = Mem<uintptr_t>(c.data + 0x18);
+        if (n <= 0 || n > 60000 || !verts || !tris) return false;
+        const uint16_t v = Mem<uint16_t>(tris + uintptr_t(rng.Int(n)) * 8u + 2u * uintptr_t(rng.Int(3)));
+        const int axis = rng.Int(3);
+        t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
+        t.key = 0xF0000000u | (uint32_t(K_ColVertex) << 16) | uint32_t(axis * 2);
+        t.pool = 5; t.slot = uint16_t(c.id); t.gen = uint32_t(c.data);
+        t.type = T_u16; t.direct = true;
+        int16_t o;
+        if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
+        t.value = uint16_t(Nudge(o, 0.3f + 3.0f * s, 128.0f, rng));
+        return true;
+    }
+    case K_NearCol: case K_NearMesh: {   // everyone has their own surroundings: local stream
+        if (GetTickCount() - g_nearAt > 1000) ListNear();
+        if (g_near.empty()) return false;
+        Rng& lr = local;
+        const int id = g_near[lr.Int(int(g_near.size()))];
+        t.shared = false;
+        t.slot = uint16_t(id);
+        if (r->kind == K_NearCol) {   // a corner of the collision mesh, by up to 1..6 m
+            const uintptr_t col = ColModelOf(id);
+            if (!col || !PointsToMemory(uint32_t(col))) return false;
+            const uintptr_t data = Mem<uintptr_t>(col + 0x2C);
+            if (!data || !PointsToMemory(uint32_t(data))) return false;
+            const int n = Mem<uint16_t>(data + 4);
+            const uintptr_t verts = Mem<uintptr_t>(data + 0x14), tris = Mem<uintptr_t>(data + 0x18);
+            if (n <= 0 || n > 60000 || !verts || !tris) return false;
+            const uint16_t v = Mem<uint16_t>(tris + uintptr_t(lr.Int(n)) * 8u + 2u * uintptr_t(lr.Int(3)));
+            const int axis = lr.Int(3);
+            t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
+            t.key = 0xF0000000u | (uint32_t(K_NearCol) << 16);
+            t.pool = 5; t.gen = uint32_t(data);
+            t.type = T_u16; t.direct = true;
+            int16_t o;
+            if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
+            t.value = uint16_t(Nudge(o, 1.0f + 5.0f * s, 128.0f, lr));
+            return true;
+        }
+        // a vertex of the drawn mesh, by up to 0.5..4 m
+        const uintptr_t geo = GeometryOf(id);
+        if (!geo) return false;
+        const int n = Mem<int>(geo + 0x14);
+        const uintptr_t mt = Mem<uintptr_t>(geo + 0x5C);
+        if (n <= 0 || n > 200000 || !mt || !PointsToMemory(uint32_t(mt))) return false;
+        const uintptr_t verts = Mem<uintptr_t>(mt + 0x14);
+        static int s_native = 0, s_ok = 0;
+        if (!verts || !PointsToMemory(uint32_t(verts))) {   // native geometry: nothing kept to edit
+            if (s_native++ == 0) Log("deform: model %d has no vertices kept (native geometry)", id);
+            return false;
+        }
+        if (s_ok++ == 0) Log("deform: first drawn mesh changed (model %d, %d vertices)", id, n);
+        const int axis = lr.Int(3);
+        t.addr = uint32_t(verts + uintptr_t(lr.Int(n)) * 12u + 4u * uintptr_t(axis));
+        t.key = 0xF0000000u | (uint32_t(K_NearMesh) << 16);
+        t.pool = 7; t.gen = uint32_t(geo);
+        t.type = T_f32; t.direct = true;
+        float o;
+        if (!Undo::Original(t.addr, &o, 4)) o = Mem<float>(t.addr);
+        if (!std::isfinite(o)) return false;
+        const float f = o + lr.Range(-1.0f, 1.0f) * (0.5f + 3.5f * s);
+        memcpy(&t.value, &f, 4);
+        bool known = false;
+        for (const Touched& k : g_touched) known |= k.geo == geo;
+        if (!known && g_touched.size() < 512) g_touched.push_back({uint16_t(id), geo});
+        g_meshDirty = true;
+        return true;
+    }
+    case K_PathNode: {
+        const int area = rng.Int(64);
+        const uintptr_t nodes = Mem<uintptr_t>(PathNodes + 4u * uintptr_t(area));
+        const int n = Mem<int>(PathCount + 4u * uintptr_t(area));
+        if (!nodes || n <= 0 || n > 30000) return false;
+        obj = nodes + uintptr_t(rng.Int(n)) * 0x1Cu;
+        t.pool = 6; t.slot = uint16_t(area); t.gen = uint32_t(nodes);
+        if (r->lo == 0x08) {   // position: moves by up to ~10 m
+            const int axis = rng.Int(3);
+            t.addr = uint32_t(obj + 8u + 2u * uintptr_t(axis));
+            t.key = 0xF0000000u | (uint32_t(K_PathNode) << 16) | uint32_t(8 + axis * 2);
+            t.type = T_u16; t.direct = true;
+            int16_t o;
+            if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
+            t.value = uint16_t(Nudge(o, 1.0f + 10.0f * s, 8.0f, rng));
+            return true;
+        }
+        break;
+    }
+    default: return false;
+    }
+    if (!obj) return false;
+
+    // a random byte of the range, then a random size that fits its alignment
+    uint32_t ofs = uint32_t(r->lo + rng.Int(r->hi - r->lo));
+    const int roll = rng.Int(3);
+    int size = roll == 0 ? 4 : roll == 1 ? 2 : 1;
+    ofs &= ~uint32_t(size - 1);
+    if (ofs < r->lo || ofs + uint32_t(size) > r->hi) { size = 1; ofs = uint32_t(r->lo + rng.Int(r->hi - r->lo)); }
+
+    // the aligned dword around it: a pointer is never touched, not even a byte of it (an int that happens to
+    // look like one is lost, a crash is worse). Once a dword of a kind was seen holding a pointer, that offset
+    // is a pointer in every object of the kind: a null one, or one an earlier byte write already broke, is
+    // then skipped too. A dword at 0 is skipped as well: most are null pointers (ped+0xDD, 2026-11-25).
+    const uint32_t dkey = (uint32_t(r->kind) << 16) | (ofs & ~3u);
+    if (g_ptrKeys.count(dkey)) return false;
+    const uintptr_t dw = (obj + ofs) & ~uintptr_t(3);
+    uint32_t whole = 0;
+    if (!Undo::Original(uint32_t(dw), &whole, 4)) memcpy(&whole, reinterpret_cast<void*>(dw), 4);
+    if (PointsToMemory(whole)) { g_ptrKeys.insert(dkey); return false; }
+    if (whole == 0) return false;
+
+    t.addr = uint32_t(obj + ofs);
+    t.key = 0xF0000000u | (uint32_t(r->kind) << 16) | (ofs & ~3u);   // by dword: a field learns as one key
+    t.type = uint8_t(size == 4 ? (LooksLikeFloat(whole) ? T_f32 : T_i32) : size == 2 ? T_u16 : T_u8);
+    return true;
+}
+
+bool StillThere(uint8_t pool, uint16_t slot, uint32_t gen) {
+    switch (pool) {
+    case 1: case 2: case 3: {
+        const uintptr_t p = Mem<uintptr_t>(pool == 1 ? PedPool : pool == 2 ? VehPool : ObjPool);
+        if (!p) return false;
+        const uint8_t* flags = Mem<uint8_t*>(p + 4);
+        const int size = Mem<int>(p + 8);
+        return flags && slot < size && flags[slot] == gen;
+    }
+    case 4: return ColModelOf(slot) == gen;   // the model was streamed out: its col model went with it
+    case 5: { const uintptr_t c = ColModelOf(slot); return c && Mem<uintptr_t>(c + 0x2C) == gen; }
+    case 6: return slot < 64 && Mem<uintptr_t>(PathNodes + 4u * slot) == gen;   // the area was unloaded
+    case 7: return GeometryOf(slot) == gen;                                      // the model was streamed out
+    default: return true;
+    }
+}
+
+void MeshChanged() { g_meshDirty = true; }
+
+bool Harmless(uint32_t key) {
+    const uint32_t kind = (key >> 16) & 0xFFF;
+    return key >= 0xF0000000u && (kind == K_NearMesh || kind == K_NearCol);
+}
+
+void Reinstance() {
+    if (!g_meshDirty) return;
+    g_meshDirty = false;
+    for (size_t i = 0; i < g_touched.size();) {
+        if (GeometryOf(g_touched[i].id) != g_touched[i].geo) { g_touched[i] = g_touched.back(); g_touched.pop_back(); continue; }
+        Reinstance(g_touched[i].geo);
+        ++i;
+    }
+}
+
+void ForgetMeshes() { g_touched.clear(); }
+
+const char* KeyName(uint32_t key, char* buf, int n) {
+    const int kind = int((key >> 16) & 0xFFF);
+    snprintf(buf, size_t(n), "%s+0x%X", kind < KindCount ? KindName[kind] : "?", unsigned(key & 0xFFFF));
+    return buf;
+}
+}  // namespace Objects
