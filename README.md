@@ -30,7 +30,8 @@ The longer you play, the higher the **entropy**: more zones at once, harder and 
 - `Seed`: the same number gives the same sequence of zones and values
 
 **Safety**
-- every change is journaled: **F10** puts everything back, a zone that ends is repaired (unless `Persist=1`)
+- every change is journaled: **F10** puts everything back, a zone that ends is repaired (unless `Persist=1`,
+  for all zones or per zone: keep the bent map and broken cars, repair the camera)
 - nothing runs in cutscenes, menus or loading screens; everything is undone when a cutscene starts
 - the save never sees a change: the original values are put back for the time of the save
 - your own ped and vehicle are left alone (`Playable=1`); speeds are capped and a player thrown out of the map

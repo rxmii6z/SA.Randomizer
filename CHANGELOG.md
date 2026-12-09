@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `Persist` per zone: each zone section can have its own `Persist=0/1` (else `[General] Persist`), e.g. keep
+  the Deform, Vehicles and Collision damage but repair the Camera
+
 ## v1.0.0
 
 First public release.

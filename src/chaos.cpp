@@ -21,7 +21,7 @@ int   g_zoneWeight[ZoneCount];
 float g_zoneRate[ZoneCount];    // write rate factor of the zone (a vertex alone does not show much)
 float g_zoneLength[ZoneCount];  // duration factor of the zone (camera and visual ones make the game unplayable)
 float g_zoneDuration = 20.0f;   // seconds, average
-bool  g_persist = false;        // a finished zone keeps its damage
+bool  g_persist[ZoneCount];     // a finished zone keeps its damage ([General] Persist, or the zone's own)
 bool  g_chaos = false;          // random bytes, whatever the type
 float g_rateMax = 6.0f;         // writes per second per zone at 100 % entropy
 int   g_maxZones = 4;           // zones at once at 100 % entropy
@@ -752,7 +752,7 @@ int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) 
 void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
     g_zoneDuration = float(IniInt(L"General", L"ZoneDuration", 20, ini));
     if (g_zoneDuration < 2.0f) g_zoneDuration = 2.0f;
-    g_persist = IniInt(L"General", L"Persist", 0, ini) != 0;
+    const int persistAll = IniInt(L"General", L"Persist", 0, ini);
     g_chaos = IniInt(L"General", L"Chaos", 0, ini) != 0;
     g_rateMax = float(IniInt(L"General", L"WritesPerSecond", 6, ini));
     g_maxZones = IniInt(L"General", L"MaxZones", 4, ini);
@@ -773,6 +773,7 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
         if (g_zoneLength[k] < 0.05f) g_zoneLength[k] = 0.05f;
         g_zoneRate[k] = float(IniInt(sec, L"Rate", k == Z_Deform ? 500 : 100, ini)) / 100.0f;
         if (g_zoneRate[k] < 0.1f) g_zoneRate[k] = 0.1f;
+        g_persist[k] = IniInt(sec, L"Persist", persistAll, ini) != 0;
     }
     g_rng.Seed(seed);
     g_sync = IniInt(L"General", L"Sync", 0, ini) != 0;
@@ -826,7 +827,7 @@ void Tick(float dt, float e) {
         Active& z = g_active[i];
         if (z.zone < 0) continue;
         z.age += dt;
-        if (z.age >= z.duration) { End(i, !g_persist); continue; }
+        if (z.age >= z.duration) { End(i, !g_persist[z.zone]); continue; }
         z.budget += dt * z.rate;
         const int n = int(z.budget);
         if (n > 0) { z.budget -= float(n); Writes(z, n); }
