@@ -52,6 +52,7 @@ constexpr int MaxActive = 8;
 Active g_active[MaxActive];
 struct Change { uint32_t addr, key; uint8_t owner, pool; uint16_t slot; uint32_t gen; };   // addr 0 = gone with its object
 std::deque<Change> g_changes;   // oldest first
+uint32_t g_written = 0;         // writes since start: g_changes.back() is write number g_written - 1
 float g_nextIn = 8.0f;
 
 FILE* g_journal = nullptr;
@@ -79,13 +80,12 @@ constexpr Span Excluded[] = {
     {0xC8D4B0, 0xC8D4D0},   // game state
     {0xB5F840, 0xB5F860},   // cutscene state
     {0xC2B9C8, 0xC2B9DC},   // handling manager header
+    {0x969130, 0x9691A0},   // CCheat::m_aCheatsActive: a flag set is a ready-made cheat (flying cars...), not chaos
 };
 bool InExcluded(uint32_t a) {
     for (const Span& s : Excluded) if (a >= s.lo && a < s.hi) return true;
     return false;
 }
-
-void Relaunch(const char* why);
 
 LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
     switch (e->ExceptionRecord->ExceptionCode) {
@@ -107,7 +107,6 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
         fflush(g_journal);
         Log("CRASH: exception %08X at %08X (%d values changed): the last writes go to the blacklist on the next start",
             unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at), int(g_changes.size()));
-        Relaunch("crash");
         break;
     }
     default: break;
@@ -193,13 +192,13 @@ void LoadSuspects() {
 // The journal lists every write; "CLEAN" at the end means the game closed normally. The 16 writes before each
 // CRASH line (and before the end of a run that did not close cleanly) get a point; the writes before a FREEZE
 // line got theirs at the time. Every other write was survived.
-void LearnFromLastRun() {
+void BlameLastRun() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_journalPath, L"r") != 0 || !f) return;
     std::deque<uint32_t> window;
     std::unordered_set<uint32_t> hit;
     char line[128];
-    bool clean = false, inBatch = false;   // Learning: a batch that crashed is split, not blamed (see Learn)
+    bool clean = false;
     int crashes = 0;
     auto blame = [&]() {
         std::unordered_set<uint32_t> once(window.begin(), window.end());
@@ -208,10 +207,8 @@ void LearnFromLastRun() {
     };
     while (fgets(line, sizeof line, f)) {
         if (!strncmp(line, "CLEAN", 5)) { clean = true; continue; }
-        if (!strncmp(line, "#BATCH", 6)) { for (uint32_t k : window) Survived(k); window.clear(); inBatch = true; continue; }
-        if (!strncmp(line, "#OK", 3)) { for (uint32_t k : window) Survived(k); window.clear(); inBatch = false; continue; }
         if (line[0] == '#') continue;
-        if (!strncmp(line, "CRASH", 5)) { ++crashes; if (inBatch) window.clear(); else blame(); continue; }
+        if (!strncmp(line, "CRASH", 5)) { ++crashes; blame(); continue; }
         if (!strncmp(line, "FREEZE", 6) || !strncmp(line, "BLAME", 5)) { window.clear(); continue; }   // blamed at the time
         clean = false;
         const unsigned long a = strtoul(line, nullptr, 16);
@@ -221,7 +218,7 @@ void LearnFromLastRun() {
     }
     fclose(f);
     if (clean) for (uint32_t k : window) Survived(k);
-    else if (!window.empty() && !inBatch) { ++crashes; blame(); }   // the crash that ended the game
+    else if (!window.empty()) { ++crashes; blame(); }   // the crash that ended the game
     SaveSuspects();
     int banned = 0, suspects = 0;
     for (const auto& [k, s] : g_sus) if (s.points) ++(s.points >= g_banPoints ? banned : suspects);
@@ -306,6 +303,7 @@ void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool
     if (g_journal) { fprintf(g_journal, "%08X %s\n", key, ZoneSection[z.zone]); fflush(g_journal); }   // before the write
     Undo::Write(Owner(z.zone), addr, &val, size);
     g_changes.push_back({addr, key, uint8_t(Owner(z.zone)), pool, slot, gen});
+    ++g_written;
     if (hold) z.held.push_back({addr, val, uint8_t(size), pool, slot, gen});
     ++z.writes;
     ++g_writesSinceCrash;
@@ -511,234 +509,6 @@ void SyncTick() {
     }
 }
 
-// ---- Learning ---------------------------------------------------------------------------------------------
-// Fills the blacklist without playing. Batches of globals of a zone are written at once and kept a few
-// seconds: a batch that holds is "cleared" (not tested again); a batch that crashes or freezes the game is
-// split in two halves, tested again on the next runs, down to the one key that does it, which is banned. After
-// a crash or a freeze the asi starts the game again itself and the menu loads the save slot on its own.
-// State in <asi>.learn.txt: "R restarts", "C key" (cleared), "Q key key..." (halves still to test).
-bool  g_learn = false, g_learnStopped = false;
-int   g_learnBatch = 200, g_maxRestarts = 30, g_loadSlot = 1, g_restarts = 0, g_learnZone = 0;
-float g_learnHold = 6.0f, g_learnSpeed = 3.0f, g_learnWait = 8.0f;
-wchar_t g_learnPath[MAX_PATH];
-std::unordered_set<uint32_t> g_cleared;
-std::deque<std::vector<uint32_t>> g_queue;
-std::vector<uint32_t> g_batch;      // the batch being held
-int   g_batchSlot = -1;
-float g_batchAge = 0.0f;
-int   g_batches = 0, g_found = 0;   // this run
-bool  g_autoLoaded = false;
-bool  g_learnRaw = true, g_learnTeleport = true;
-int   g_pass = 1;
-
-// Learning keeps the game busy: before each batch the player (on foot) is put somewhere random on the map,
-// the scene loaded around (CStreaming::LoadScene 0x40ED80), on the ground (CWorld::FindGroundZForCoord
-// 0x569660): streaming, collision, peds and traffic all run, where a player standing still runs nothing.
-void LearnTeleport() {
-    const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
-    if (!ped || (Mem<uint32_t>(ped + 0x46C) & 0x100)) return;   // in a vehicle: left alone
-    for (int tries = 0; tries < 6; ++tries) {
-        float pos[3] = {g_rng.Range(-2800.0f, 2800.0f), g_rng.Range(-2800.0f, 2800.0f), 0.0f};
-        reinterpret_cast<void(__cdecl*)(float*)>(0x40ED80)(pos);
-        const float z = reinterpret_cast<float(__cdecl*)(float, float)>(0x569660)(pos[0], pos[1]);
-        if (!(z > 1.0f && z < 1000.0f)) continue;   // sea or nothing loaded: another place
-        const uintptr_t m = Mem<uintptr_t>(ped + 0x14);
-        float* q = m ? &Mem<float>(m + 0x30) : &Mem<float>(ped + 0x04);
-        q[0] = pos[0]; q[1] = pos[1]; q[2] = z + 1.0f;
-        for (int i = 0; i < 6; ++i) Mem<float>(ped + 0x44 + 4u * uintptr_t(i)) = 0.0f;
-        return;
-    }
-}
-
-void SaveLearn() {
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, g_learnPath, L"w") != 0 || !f) return;
-    fprintf(f, "# SA.Randomizer Learning state. Delete it to start the learning over (the blacklist stays).\n");
-    fprintf(f, "R %d\nP %d\n", g_restarts, g_pass);
-    for (const auto& q : g_queue) {
-        fputc('Q', f);
-        for (uint32_t k : q) fprintf(f, " %08X", k);
-        fputc('\n', f);
-    }
-    for (uint32_t k : g_cleared) fprintf(f, "C %08X\n", k);
-    fclose(f);
-}
-
-void LoadLearn() {
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, g_learnPath, L"r") != 0 || !f) return;
-    static char line[16384];
-    while (fgets(line, sizeof line, f)) {
-        if (line[0] == 'R') g_restarts = atoi(line + 1);
-        else if (line[0] == 'P') g_pass = atoi(line + 1) > 0 ? atoi(line + 1) : 1;
-        else if (line[0] == 'C') g_cleared.insert(uint32_t(strtoul(line + 1, nullptr, 16)));
-        else if (line[0] == 'Q') {
-            std::vector<uint32_t> q;
-            char* p = line + 1;
-            for (;;) {
-                char* end = nullptr;
-                const unsigned long k = strtoul(p, &end, 16);
-                if (end == p) break;
-                if (k) q.push_back(uint32_t(k));
-                p = end;
-            }
-            if (!q.empty()) g_queue.push_back(std::move(q));
-        }
-    }
-    fclose(f);
-}
-
-// The batch the last run died in (a "#BATCH" line with no "#OK" after it): split, or banned when alone.
-void LearnFromBatch() {
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, g_journalPath, L"r") != 0 || !f) return;
-    std::vector<uint32_t> keys;
-    bool open = false, clean = false;
-    char line[128];
-    while (fgets(line, sizeof line, f)) {
-        if (!strncmp(line, "#BATCH", 6)) { open = true; keys.clear(); continue; }
-        if (!strncmp(line, "#OK", 3)) { open = false; continue; }
-        if (!strncmp(line, "CLEAN", 5)) { clean = true; continue; }
-        if (line[0] == '#' || !strncmp(line, "CRASH", 5) || !strncmp(line, "FREEZE", 6) || !strncmp(line, "BLAME", 5)) continue;
-        const unsigned long k = strtoul(line, nullptr, 16);
-        if (open && k) keys.push_back(uint32_t(k));
-    }
-    fclose(f);
-    if (clean) g_restarts = 0;   // the player closed the game: a new learning session
-    if (!open || keys.empty()) return;
-    if (keys.size() == 1) {
-        for (int i = 0; i < g_banPoints; ++i) Point(keys[0]);
-        SaveSuspects();
-        char name[48];
-        Log("learning: found %08X (%s), banned", keys[0], KeyLabel(keys[0], name, sizeof name));
-        return;
-    }
-    const size_t half = keys.size() / 2;
-    g_queue.push_front(std::vector<uint32_t>(keys.begin() + half, keys.end()));
-    g_queue.push_front(std::vector<uint32_t>(keys.begin(), keys.begin() + half));
-    Log("learning: the last batch (%d keys) did not hold: its halves will be tested", int(keys.size()));
-}
-
-// Starts gta_sa.exe again once this process is gone (the game refuses a second window), then ends this one.
-void Relaunch(const char* why) {
-    if (!g_learn || g_learnStopped) return;
-    if (g_restarts >= g_maxRestarts) { Log("learning: %s, but %d restarts already: stopping", why, g_restarts); return; }
-    ++g_restarts;
-    SaveLearn();
-    wchar_t exe[MAX_PATH * 2], dir[MAX_PATH * 2], cmd[4096];
-    GetModuleFileNameW(nullptr, exe, MAX_PATH);
-    GetCurrentDirectoryW(MAX_PATH, dir);
-    auto quote = [](wchar_t* s) {   // inside a PowerShell '...' string a quote is written twice
-        wchar_t tmp[MAX_PATH * 2];
-        int n = 0;
-        for (const wchar_t* p = s; *p && n < MAX_PATH * 2 - 2; ++p) { if (*p == L'\'') tmp[n++] = L'\''; tmp[n++] = *p; }
-        tmp[n] = 0;
-        wcscpy_s(s, MAX_PATH * 2, tmp);
-    };
-    quote(exe);
-    quote(dir);
-    swprintf_s(cmd, L"powershell.exe -NoProfile -WindowStyle Hidden -Command \"Wait-Process -Id %lu -ErrorAction SilentlyContinue; "
-                    L"Start-Process -FilePath '%s' -WorkingDirectory '%s'\"", GetCurrentProcessId(), exe, dir);
-    STARTUPINFOW si{};
-    si.cb = sizeof si;
-    PROCESS_INFORMATION pi{};
-    Log("learning: %s, restart %d of %d", why, g_restarts, g_maxRestarts);
-    if (g_journal) fflush(g_journal);
-    if (CreateProcessW(nullptr, cmd, nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
-    }
-    TerminateProcess(GetCurrentProcess(), 3);
-}
-
-// The next batch: a half still to test, or untested globals of the next zone.
-bool NextBatch(std::vector<uint32_t>& keys) {
-    keys.clear();
-    while (!g_queue.empty()) {
-        keys = g_queue.front();
-        g_queue.pop_front();
-        keys.erase(std::remove_if(keys.begin(), keys.end(), [](uint32_t k) { return g_black.count(k) != 0; }), keys.end());
-        if (!keys.empty()) return true;
-    }
-    for (int n = 0; n < ZoneCount; ++n) {
-        const int zone = (g_learnZone + n) % ZoneCount;
-        if (!g_zoneOn[zone]) continue;
-        std::vector<int> cand;
-        for (int i : g_index[zone]) {
-            const uint32_t a = g_zvars[i].addr;
-            if (!g_black.count(a) && !g_cleared.count(a)) cand.push_back(i);
-        }
-        if (cand.empty()) continue;
-        for (int i = 0; i < int(cand.size()) && i < g_learnBatch; ++i) {   // a random subset
-            const int j = i + g_rng.Int(int(cand.size()) - i);
-            std::swap(cand[i], cand[j]);
-            keys.push_back(g_zvars[cand[i]].addr);
-        }
-        g_learnZone = zone + 1;
-        return true;
-    }
-    return false;
-}
-
-void LearnTick(float dt) {
-    Mem<float>(0xB7CB64) = g_learnSpeed;   // CTimer::ms_fTimeScale: the game runs faster
-    if (g_batchSlot >= 0) {
-        if (g_active[g_batchSlot].zone < 0) {   // undone from outside (F10, cutscene...): test it again later
-            g_queue.push_front(g_batch);
-            g_batchSlot = -1;
-            return;
-        }
-        g_batchAge += dt;
-        if (g_batchAge < g_learnHold) return;
-        End(g_batchSlot, true);
-        g_batchSlot = -1;
-        for (uint32_t k : g_batch) g_cleared.insert(k);
-        if (g_journal) { fputs("#OK\n", g_journal); fflush(g_journal); }
-        ++g_batches;
-        SaveLearn();
-        g_learnWait = 1.0f;
-        return;
-    }
-    g_learnWait -= dt;
-    if (g_learnWait > 0.0f) return;
-    int slot = 0;   // a free zone slot first: a batch taken from the queue must not be lost
-    while (slot < MaxActive && g_active[slot].zone >= 0) ++slot;
-    if (slot == MaxActive) return;
-    if (!NextBatch(g_batch)) {   // everything held once: again, with other values, somewhere else
-        ++g_pass;
-        g_cleared.clear();
-        SaveLearn();
-        Log("learning: pass %d", g_pass);
-        if (!NextBatch(g_batch)) { Log("learning: nothing to test"); g_learnStopped = true; Mem<float>(0xB7CB64) = 1.0f; return; }
-    }
-    if (g_learnTeleport) LearnTeleport();
-    const ZVar* first = FindVar(g_batch[0]);
-    Active& z = g_active[slot];
-    z = Active{};
-    z.zone = first ? first->zone : Z_Misc;
-    z.duration = 1e9f;   // ended here, not by Tick
-    z.strength = 1.0f;
-    z.rng.Seed(g_rng.Next());
-    if (g_journal) { fprintf(g_journal, "#BATCH %d\n", int(g_batch.size())); fflush(g_journal); }
-    SaveLearn();   // the halves popped from the queue are in the journal now
-    int written = 0;
-    for (uint32_t k : g_batch) {
-        const ZVar* v = FindVar(k);
-        uint32_t val = 0;
-        const bool chaos = g_chaos;
-        g_chaos = g_chaos || g_learnRaw;   // raw random values: what crashes, crashes now
-        const bool ok = v && Mutate(*v, z.strength, z.rng, val);
-        g_chaos = chaos;
-        if (!ok) continue;
-        Record(z, v->addr, v->addr, val, TypeSize(v->type), !(v->flags & (F_ReadOnly | F_NeverWritten)), 0, 0, 0);
-        ++written;
-    }
-    g_batchSlot = slot;
-    g_batchAge = 0.0f;
-    Log("learning: pass %d, batch of %d (%s, %d written), %d queued, %d cleared", g_pass, int(g_batch.size()), ZoneLabel[z.zone],
-        written, int(g_queue.size()), int(g_cleared.size()));
-}
-
 int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) {
     wchar_t buf[64];
     GetPrivateProfileStringW(sec, key, L"", buf, 64, ini);
@@ -786,26 +556,7 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
     swprintf_s(g_blackPath, L"%s.blacklist.txt", basePath);
     swprintf_s(g_susPath, L"%s.suspects.txt", basePath);
     LoadSuspects();
-    LearnFromLastRun();
-    g_learn = IniInt(L"Learning", L"Enabled", 0, ini) != 0;
-    swprintf_s(g_learnPath, L"%s.learn.txt", basePath);
-    if (g_learn) {
-        g_learnBatch = IniInt(L"Learning", L"Batch", 200, ini);
-        if (g_learnBatch < 1) g_learnBatch = 1;
-        g_learnHold = float(IniInt(L"Learning", L"Hold", 6, ini));
-        if (g_learnHold < 1.0f) g_learnHold = 1.0f;
-        g_learnSpeed = float(IniInt(L"Learning", L"GameSpeed", 300, ini)) / 100.0f;
-        if (g_learnSpeed < 0.1f) g_learnSpeed = 0.1f;
-        g_maxRestarts = IniInt(L"Learning", L"MaxRestarts", 200, ini);
-        g_learnRaw = IniInt(L"Learning", L"Raw", 1, ini) != 0;
-        g_learnTeleport = IniInt(L"Learning", L"Teleport", 1, ini) != 0;
-        g_loadSlot = IniInt(L"Learning", L"LoadSlot", 1, ini);
-        LoadLearn();
-        LearnFromBatch();
-        SaveLearn();
-        Log("learning: on (batches of %d for %.0f s, game x%.1f, %d restarts so far of %d, %d cleared, %d halves queued)",
-            g_learnBatch, g_learnHold, g_learnSpeed, g_restarts, g_maxRestarts, int(g_cleared.size()), int(g_queue.size()));
-    }
+    BlameLastRun();
     int excluded = 0;
     for (int i = 0; i < g_zvarCount; ++i) {
         if (InExcluded(g_zvars[i].addr)) { ++excluded; continue; }
@@ -833,7 +584,6 @@ void Tick(float dt, float e) {
         if (n > 0) { z.budget -= float(n); Writes(z, n); }
         Hold(z);
     }
-    if (g_learn) { if (!g_learnStopped) LearnTick(dt); return; }
     if (g_sync) { SyncTick(); return; }
     g_nextIn -= dt;
     if (g_nextIn <= 0.0f) {
@@ -873,7 +623,6 @@ void OnFreeze() {
     if (g_journal) { fputs("FREEZE\n", g_journal); fflush(g_journal); }
     Objects::MeshChanged();   // shown again at the next tick (this is the watchdog thread)
     Log("freeze: the last %d writes got a point, the last %d changes undone", blamed, undone);
-    Relaunch("freeze");
 }
 
 // The player saw something broken (black screen, garbage on screen...): not a crash, so the journal would never
@@ -886,6 +635,22 @@ void Blame() {
     SaveSuspects();
     if (g_journal) { fputs("BLAME\n", g_journal); fflush(g_journal); }
     Log("blame (key): the last %d writes got a point, everything undone", blamed);
+    StopAll();
+}
+
+uint32_t Written() { return g_written; }
+
+void BlameBefore(uint32_t mark) {
+    if (g_changes.empty()) return;
+    // g_changes[i] is write number g_written - size + i: the writes before the mark end at index n
+    const uint32_t after = g_written - mark;
+    const size_t n = after >= g_changes.size() ? 0 : g_changes.size() - after;
+    int blamed = 0;
+    for (size_t i = n; i-- > 0 && blamed < 32;)
+        if (!Objects::Harmless(g_changes[i].key)) { Point(g_changes[i].key); ++blamed; }
+    SaveSuspects();
+    if (g_journal) { fputs("BLAME\n", g_journal); fflush(g_journal); }
+    Log("player thrown out again and again: the %d writes before it got a point, everything undone", blamed);
     StopAll();
 }
 
@@ -905,23 +670,6 @@ bool AnyActive() {
 int Changes() { return Undo::Count(); }
 int Blacklisted() { return int(g_black.size()); }
 
-bool Learning() { return g_learn && !g_learnStopped; }
-void StopLearning() {
-    if (!g_learn || g_learnStopped) return;
-    g_learnStopped = true;
-    Mem<float>(0xB7CB64) = 1.0f;
-    Log("learning: stopped (key)");
-}
-int AutoLoadSlot() {   // once, from the main menu, while learning
-    if (!Learning() || g_autoLoaded || g_loadSlot < 1) return -1;
-    g_autoLoaded = true;
-    return g_loadSlot - 1;
-}
-bool LearnInfo(int& batches, int& queued, int& cleared, int& restarts) {
-    if (!g_learn) return false;
-    batches = g_batches; queued = int(g_queue.size()); cleared = int(g_cleared.size()); restarts = g_restarts;
-    return true;
-}
 bool Synced(float& entropy01, uint32_t* seed) {
     if (!g_sync) return false;
     entropy01 = SyncEntropyAt(UtcNow());

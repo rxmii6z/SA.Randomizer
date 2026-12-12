@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+- the Learning mode: the blacklist fills up while you play, through crashes, freezes and F8
+
+### Changed
+- the Collision zone now mostly changes the collision of what is around the player (85 %), instead of a model
+  anywhere on the map
+- the game's cheat flags are never touched: a set flag only turned on a ready-made cheat (flying cars...)
+
+### Fixed
+- a player thrown out of the map again and again (3 times in 2 s) was put back forever: the writes made before the
+  first throw now get a point and everything is undone
+
 ## v1.0.0
 
 First public release.

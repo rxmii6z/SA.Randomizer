@@ -46,12 +46,6 @@ The longer you play, the higher the **entropy**: more zones at once, harder and 
   and everything is put back
 - a freeze watchdog notices when the game loop stops for 3 seconds
 
-**Learning mode** (`[Learning] Enabled=1`)
-- fills the blacklist on its own while you are away: batches of values are written at once and held a few seconds
-  while the player is teleported around the map, the game running 3 times faster
-- a batch that crashes is split in two and tested again, down to the one value that did it
-- after a crash the game restarts itself and loads your save from the main menu; it never saves
-
 **Coop** (`Sync=1`, for SA:COOP or any two-player setup)
 - both players get the same zones at the same moment with no network traffic: everything is decided by the
   Windows clock and a shared seed
@@ -65,7 +59,7 @@ Every option is explained in [SA.Randomizer.ini](SA.Randomizer.ini). Changes per
 | Key | Action |
 |---|---|
 | F12 | corrupt a zone now |
-| F11 | pause / resume (stops the Learning mode while it runs) |
+| F11 | pause / resume |
 | F10 | put everything back and reset the entropy to 0 |
 | F8 | "this is broken": the last writes get a point and everything is put back |
 
@@ -90,13 +84,12 @@ To remove it, delete `SA.Randomizer.asi`. Your saves are untouched.
 | `SA.Randomizer.log` | what the mod did this run (zones, crashes, blacklist) |
 | `SA.Randomizer.journal.log` | every write of this run, read at the next start to learn from a crash |
 | `SA.Randomizer.suspects.txt` | the blacklist: suspects and banned values. Delete it to start over |
-| `SA.Randomizer.learn.txt` | the Learning mode's progress. Delete it to start the learning over |
 
 ## Coop with SA:COOP
 
 Set `Sync=1` on both PCs, with the same `Seed`, the same `Speed` and the same zone sections. Both clocks must be
 right (Windows syncs them on its own). Entropy then follows the clock instead of your play time: 0 to 100 % in
-`Speed` minutes, then it starts again. F12 stays local. Turn SA:COOP off while the Learning mode runs.
+`Speed` minutes, then it starts again. F12 stays local.
 
 ## Building
 

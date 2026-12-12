@@ -130,8 +130,7 @@ void EngineTick() {
     if (FocusOk()) {
         if (KeyPressed(g_keyReset)) { StopAll(); g_entropy = 0.0f; Log("reset (F10)"); }
         if (KeyPressed(g_keyPause)) {
-            if (Chaos::Learning()) { Chaos::StopLearning(); StopAll(); }   // F11 ends the learning, game speed back
-            else { g_paused = !g_paused; if (g_paused) StopAll(); Log(g_paused ? "paused" : "resumed"); }
+            g_paused = !g_paused; if (g_paused) StopAll(); Log(g_paused ? "paused" : "resumed");
         }
         if (KeyPressed(g_keyForce) && !g_paused && Playing()) Chaos::Force(E01());
         if (KeyPressed(g_keyBlame)) Chaos::Blame();
@@ -151,8 +150,17 @@ void EngineTick() {
     }
     Chaos::Tick(dt, E01());
     if (Chaos::AnyActive()) SafetyNet();
-    static int s_rescues = 0;
-    if (PlayerGuard() && ++s_rescues <= 20) Log("player thrown out of the map: put back (%d)", s_rescues);
+    // Thrown out 3 times within 2 s: a value written before the first throw keeps doing it. The guard alone
+    // would put the player back forever, so the writes before that first throw are blamed and undone.
+    static int s_rescues = 0, s_burst = 0;
+    static float s_window = 0.0f;
+    static uint32_t s_mark = 0;
+    if (s_window > 0.0f) s_window -= dt; else s_burst = 0;
+    if (PlayerGuard()) {
+        if (++s_rescues <= 20) Log("player thrown out of the map: put back (%d)", s_rescues);
+        if (s_burst == 0) { s_mark = Chaos::Written(); s_window = 2.0f; }
+        if (++s_burst >= 3) { Chaos::BlameBefore(s_mark); s_burst = 0; s_window = 0.0f; s_rescues = 0; }
+    }
 }
 
 // ---- hooks -------------------------------------------------------------------------------------------------
@@ -180,35 +188,11 @@ constexpr uintptr_t SITE_Save = 0x619081, EXPECT_Save = 0x5D13E0;   // call CGen
 using SaveFn = char(__cdecl*)(int);
 SaveFn g_origSave = nullptr;
 char __cdecl HookedSave(int a) {
-    if (Chaos::Learning()) { Log("save refused: learning"); return 0; }   // never a save while learning
     Undo::Suspend();
     const char r = g_origSave(a);
     Undo::Resume();
     Log("save: glitches hidden from the save (%d values)", Undo::Count());
     return r;
-}
-
-// Learning: the main menu loads the save slot by itself, the way the menu's own "load" does it
-// (CMenuManager 0x578EEA): slot check CGenericGameStorage::CheckSlotDataValid (0x5D1380), then
-// DoSettingsBeforeStartingAGame (0x573330) unless +0xE9, then +0x32 and m_bLoadingData (+0x60) set: the main
-// loop goes from the front end (game state 7) to loading the game. Done from CMenuManager::Process, called by
-// FrontendIdle (0x53E7A5), in the game's thread.
-constexpr uintptr_t SITE_MenuProcess = 0x53E7A5, EXPECT_MenuProcess = 0x57B440, MenuMgr = 0xBA6748;
-using MenuProcessFn = void(__fastcall*)(uintptr_t, void*);
-MenuProcessFn g_origMenuProcess = nullptr;
-int g_menuFrames = 0;
-void __fastcall HookedMenuProcess(uintptr_t self, void* edx) {
-    g_origMenuProcess(self, edx);
-    if (Mem<int>(Addr::GameState) != 7 || !Chaos::Learning()) { g_menuFrames = 0; return; }
-    if (++g_menuFrames < 90) return;   // let the menu settle
-    const int slot = Chaos::AutoLoadSlot();
-    if (slot < 0) return;
-    if (!reinterpret_cast<char(__cdecl*)(int)>(0x5D1380)(slot)) { Log("learning: save slot %d is empty or broken: load it by hand", slot + 1); return; }
-    if (!Mem<uint8_t>(MenuMgr + 0xE9)) reinterpret_cast<void(__fastcall*)(uintptr_t, void*)>(0x573330)(MenuMgr, nullptr);
-    Mem<uint8_t>(MenuMgr + 0x32) = 1;
-    Mem<uint8_t>(0xB72910) = 0;
-    Mem<uint8_t>(MenuMgr + 0x60) = 1;
-    Log("learning: loading save slot %d", slot + 1);
 }
 
 // cTransmission::CalculateDriveAcceleration (0x6D05E0, thiscall, 8 args, returns float) loops shifting up and
@@ -339,12 +323,6 @@ void DrawMeter() {
     uint32_t syncSeed = 0;
     if (Chaos::Synced(synced, &syncSeed)) { snprintf(line, sizeof(line), "SYNC seed %u", syncSeed); print(line, 0xFFC8FFC8u); }
     else if (g_seed) { snprintf(line, sizeof(line), "SEED %u", g_seed); print(line, 0xFFC8C8C8u); }
-    int lb, lq, lc, lr;
-    if (Chaos::LearnInfo(lb, lq, lc, lr)) {
-        snprintf(line, sizeof(line), Chaos::Learning() ? "LEARNING  %d batches, %d tested, %d to split, restart %d"
-                                                       : "LEARNING STOPPED  %d batches, %d tested", lb, lc, lq, lr);
-        print(line, 0xFF40E0FFu);
-    }
     snprintf(line, sizeof(line), "%d values corrupted, %d banned, %d suspects", Chaos::Changes(), Chaos::Blacklisted(), Chaos::Suspects());
     print(line, 0xFF3030FFu);
     if (g_showNames) {
@@ -403,9 +381,6 @@ void Init() {
     const bool ok1 = HookCall(SITE_GameProcess, reinterpret_cast<void*>(&HookedGameProcess), reinterpret_cast<void**>(&g_origGameProcess), EXPECT_GameProcess);
     const bool ok2 = HookCall(SITE_Render2d, reinterpret_cast<void*>(&HookedRender2d), reinterpret_cast<void**>(&g_origRender2d), EXPECT_Render2d);
     const bool ok3 = HookCall(SITE_Save, reinterpret_cast<void*>(&HookedSave), reinterpret_cast<void**>(&g_origSave), EXPECT_Save);
-    if (Chaos::Learning())
-        Log("learning: menu hook %d", int(HookCall(SITE_MenuProcess, reinterpret_cast<void*>(&HookedMenuProcess),
-                                                     reinterpret_cast<void**>(&g_origMenuProcess), EXPECT_MenuProcess)));
     const bool okD = HookCall(SITE_Drive1, reinterpret_cast<void*>(&HookedDrive1), reinterpret_cast<void**>(&g_origDrive1), EXPECT_Drive)
                    & HookCall(SITE_Drive2, reinterpret_cast<void*>(&HookedDrive2), reinterpret_cast<void**>(&g_origDrive2), EXPECT_Drive);
     Log("gear guard %d", int(okD));

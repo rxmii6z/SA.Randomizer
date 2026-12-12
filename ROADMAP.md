@@ -129,7 +129,7 @@ La jauge à l'écran affiche les zones actives et le nombre d'adresses touchées
 - Nouveau : une liste « **sûre** ». Une adresse modifiée qui a tenu longtemps sans problème est notée. Le mode
   normal peut privilégier ces adresses (option), pour moins de crashs.
 
-## 5. Mode Learning (si possible — dernière étape)
+## 5. Mode Learning — RETIRÉ le 12/12/2026 (ne servait à rien en pratique ; la blacklist se remplit en jouant)
 
 Le but : remplir la liste noire très vite, sans jouer.
 

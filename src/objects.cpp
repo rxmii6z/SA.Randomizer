@@ -124,9 +124,16 @@ uintptr_t ColModelOf(int id) {   // CBaseModelInfo +0x14
 // spheres +0x08 (0x14 each), boxes +0x0C (0x1C each), vertices +0x14 (int16 x,y,z, 1/128 m), triangles +0x18
 // (u16 a,b,c, then surface and light: 8 each).
 struct ColPick { uintptr_t col, data; int id; };
-bool PickCol(Rng& rng, bool needData, ColPick& c) {
+void ListNear();
+extern std::vector<uint16_t> g_near;
+extern DWORD g_nearAt;
+// Mostly (85 %) a model around the player, or the change would land on one of 20000 models, far away; the
+// surroundings differ between coop players, so that pick uses the local stream (local = true).
+bool PickCol(Rng& rng, Rng& localRng, bool needData, ColPick& c, bool& local) {
+    if (GetTickCount() - g_nearAt > 1000) ListNear();
     for (int tries = 0; tries < 16; ++tries) {
-        c.id = rng.Int(20000);
+        local = !g_near.empty() && localRng.Int(100) < 85;
+        c.id = local ? g_near[localRng.Int(int(g_near.size()))] : rng.Int(20000);
         c.col = ColModelOf(c.id);
         if (!c.col || !PointsToMemory(uint32_t(c.col))) continue;
         c.data = Mem<uintptr_t>(c.col + 0x2C);
@@ -223,60 +230,67 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
     if (!g_rangeCount[zone]) return false;
     const Range* r = &Ranges[g_ranges[zone][shared.Int(g_rangeCount[zone])]];
     const bool pool = r->kind == K_PedPool || r->kind == K_VehPool || r->kind == K_ObjPool;
-    Rng& rng = pool ? local : shared;
+    Rng* rngOut = pool ? &local : &shared;   // the collision picks around the player switch to the local stream
     uintptr_t obj = 0;
     t = Target{};
     t.shared = !pool;
     switch (r->kind) {
     case K_PedPool:
-        if (!PoolPick(PedPool, PedStride, rng, obj, t.slot, t.gen)) return false;
+        if (!PoolPick(PedPool, PedStride, *rngOut, obj, t.slot, t.gen)) return false;
         t.pool = 1;
         break;
     case K_VehPool:
-        if (!PoolPick(VehPool, VehStride, rng, obj, t.slot, t.gen)) return false;
+        if (!PoolPick(VehPool, VehStride, *rngOut, obj, t.slot, t.gen)) return false;
         t.pool = 2;
         break;
     case K_ObjPool:
-        if (!PoolPick(ObjPool, ObjStride, rng, obj, t.slot, t.gen)) return false;
+        if (!PoolPick(ObjPool, ObjStride, *rngOut, obj, t.slot, t.gen)) return false;
         t.pool = 3;
         break;
-    case K_Handling: obj = HandlingBase() + 0xE0u * uintptr_t(rng.Int(210)); break;
-    case K_WeaponInfo: obj = 0xC8AAB8u + 0x70u * uintptr_t(rng.Int(80)); break;
-    case K_ModelInfo: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(rng.Int(20000))); break;
-    case K_VehModel: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(400 + rng.Int(212))); break;
+    case K_Handling: obj = HandlingBase() + 0xE0u * uintptr_t(rngOut->Int(210)); break;
+    case K_WeaponInfo: obj = 0xC8AAB8u + 0x70u * uintptr_t(rngOut->Int(80)); break;
+    case K_ModelInfo: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(rngOut->Int(20000))); break;
+    case K_VehModel: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(400 + rngOut->Int(212))); break;
     case K_ColModel: {
         ColPick c;
-        if (!PickCol(rng, false, c)) return false;
+        bool loc;
+        if (!PickCol(*rngOut, local, false, c, loc)) return false;
+        if (loc) { t.shared = false; rngOut = &local; }
         obj = c.col;
         t.pool = 4; t.slot = uint16_t(c.id); t.gen = uint32_t(c.col);
         break;
     }
     case K_ColSphere: case K_ColBox: {
         ColPick c;
-        if (!PickCol(rng, true, c)) return false;
+        bool loc;
+        if (!PickCol(*rngOut, local, true, c, loc)) return false;
+        if (loc) { t.shared = false; rngOut = &local; }
         const bool sphere = r->kind == K_ColSphere;
         const int n = Mem<uint16_t>(c.data + (sphere ? 0 : 2));
         const uintptr_t arr = Mem<uintptr_t>(c.data + (sphere ? 0x08 : 0x0C));
         if (n <= 0 || n > 10000 || !arr) return false;
-        obj = arr + uintptr_t(rng.Int(n)) * (sphere ? 0x14u : 0x1Cu);
+        obj = arr + uintptr_t(rngOut->Int(n)) * (sphere ? 0x14u : 0x1Cu);
         t.pool = 5; t.slot = uint16_t(c.id); t.gen = uint32_t(c.data);
         break;
     }
     case K_ColVertex: {   // a corner of a random triangle of the mesh moves by up to a few metres
         ColPick c;
-        if (!PickCol(rng, true, c)) return false;
+        bool loc;
+        if (!PickCol(*rngOut, local, true, c, loc)) return false;
+        Rng& vr = loc ? local : *rngOut;
+        if (loc) t.shared = false;
         const int n = Mem<uint16_t>(c.data + 4);
         const uintptr_t verts = Mem<uintptr_t>(c.data + 0x14), tris = Mem<uintptr_t>(c.data + 0x18);
         if (n <= 0 || n > 60000 || !verts || !tris) return false;
-        const uint16_t v = Mem<uint16_t>(tris + uintptr_t(rng.Int(n)) * 8u + 2u * uintptr_t(rng.Int(3)));
-        const int axis = rng.Int(3);
+        const uint16_t v = Mem<uint16_t>(tris + uintptr_t(vr.Int(n)) * 8u + 2u * uintptr_t(vr.Int(3)));
+        const int axis = vr.Int(3);
         t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
         t.key = 0xF0000000u | (uint32_t(K_ColVertex) << 16) | uint32_t(axis * 2);
         t.pool = 5; t.slot = uint16_t(c.id); t.gen = uint32_t(c.data);
         t.type = T_u16; t.direct = true;
         int16_t o;
         if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
-        t.value = uint16_t(Nudge(o, 0.3f + 3.0f * s, 128.0f, rng));
+        t.value = uint16_t(Nudge(o, 0.3f + 3.0f * s, 128.0f, vr));
         return true;
     }
     case K_NearCol: case K_NearMesh: {   // everyone has their own surroundings: local stream
@@ -335,20 +349,20 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
         return true;
     }
     case K_PathNode: {
-        const int area = rng.Int(64);
+        const int area = rngOut->Int(64);
         const uintptr_t nodes = Mem<uintptr_t>(PathNodes + 4u * uintptr_t(area));
         const int n = Mem<int>(PathCount + 4u * uintptr_t(area));
         if (!nodes || n <= 0 || n > 30000) return false;
-        obj = nodes + uintptr_t(rng.Int(n)) * 0x1Cu;
+        obj = nodes + uintptr_t(rngOut->Int(n)) * 0x1Cu;
         t.pool = 6; t.slot = uint16_t(area); t.gen = uint32_t(nodes);
         if (r->lo == 0x08) {   // position: moves by up to ~10 m
-            const int axis = rng.Int(3);
+            const int axis = rngOut->Int(3);
             t.addr = uint32_t(obj + 8u + 2u * uintptr_t(axis));
             t.key = 0xF0000000u | (uint32_t(K_PathNode) << 16) | uint32_t(8 + axis * 2);
             t.type = T_u16; t.direct = true;
             int16_t o;
             if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
-            t.value = uint16_t(Nudge(o, 1.0f + 10.0f * s, 8.0f, rng));
+            t.value = uint16_t(Nudge(o, 1.0f + 10.0f * s, 8.0f, *rngOut));
             return true;
         }
         break;
@@ -358,11 +372,11 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
     if (!obj) return false;
 
     // a random byte of the range, then a random size that fits its alignment
-    uint32_t ofs = uint32_t(r->lo + rng.Int(r->hi - r->lo));
-    const int roll = rng.Int(3);
+    uint32_t ofs = uint32_t(r->lo + rngOut->Int(r->hi - r->lo));
+    const int roll = rngOut->Int(3);
     int size = roll == 0 ? 4 : roll == 1 ? 2 : 1;
     ofs &= ~uint32_t(size - 1);
-    if (ofs < r->lo || ofs + uint32_t(size) > r->hi) { size = 1; ofs = uint32_t(r->lo + rng.Int(r->hi - r->lo)); }
+    if (ofs < r->lo || ofs + uint32_t(size) > r->hi) { size = 1; ofs = uint32_t(r->lo + rngOut->Int(r->hi - r->lo)); }
 
     // the aligned dword around it: a pointer is never touched, not even a byte of it (an int that happens to
     // look like one is lost, a crash is worse). Once a dword of a kind was seen holding a pointer, that offset
