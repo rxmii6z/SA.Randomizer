@@ -1,14 +1,18 @@
 // SA.Randomizer - Survival (see survival.h).
 //
-// Ruleset S1 (change any number here and the name must change too, or scores stop being comparable):
+// Ruleset S2 (change any number here, or what the zones hold, and the name must change too, or scores stop being
+// comparable). S1 -> S2 (2026-12-12): the same numbers, but the zones were sorted again by the variable names
+// (gta-reversed): ids, counters and the pad left out, new values in.
 //   zones: all but Missions, weight 10 (Misc 5), Camera and Visual 35 % long, Deform 5x the writes
-//   damage is kept when a zone ends, except Camera, Visual and HUD (they would only make the screen unreadable)
+//   damage is kept when a zone ends, except Camera, Visual, HUD, Lod and Weather (they would only make the screen
+//   unreadable, or the map broken for good)
 //   20 s zones, 6 writes/s, 4 zones at once at 100 %, entropy 0 -> 100 % in 12 minutes
 //   score: 10 pts/s x (1 + 4 x entropy) x (1 + 0.5 x zones running); a zone that ends with the player alive
 //   100 x (1 + 4 x entropy); every 5 minutes a stage, 1000 x its number
 //   F10: 3 jokers (a full repair) for 20 % of the points; F8: 5 % of the points
 //   the end: wasted, busted, another save loaded, given up from the menu, or the game crashed / closed
 #include "survival.h"
+namespace { constexpr char Ruleset[] = "S2"; }
 #include "chaos.h"
 #include "common.h"
 #include "zones.h"
@@ -61,13 +65,13 @@ void Today(int& y, int& m, int& d) {
     y = t.wYear; m = t.wMonth; d = t.wDay;
 }
 
-// "<points> <seconds> <yyyy-mm-dd> <S1> <free|daily> <end>"
+// "<points> <seconds> <yyyy-mm-dd> <S2> <free|daily> <end>"
 void SaveScores() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_scoresPath, L"w") != 0 || !f) return;
     fprintf(f, "# SA.Randomizer: Survival top 10 (points seconds date rules kind end)\n");
     for (const Score& s : g_scores)
-        fprintf(f, "%d %d %04d-%02d-%02d S1 %s %s\n", s.points, s.seconds, s.year, s.month, s.day, s.daily ? "daily" : "free", s.end);
+        fprintf(f, "%d %d %04d-%02d-%02d %s %s %s\n", s.points, s.seconds, s.year, s.month, s.day, Ruleset, s.daily ? "daily" : "free", s.end);
     fclose(f);
 }
 
@@ -80,7 +84,7 @@ void LoadScores() {
         Score s{};
         if (sscanf_s(line, "%d %d %d-%d-%d %7s %7s %11s", &s.points, &s.seconds, &s.year, &s.month, &s.day,
                      rules, unsigned(sizeof rules), kind, unsigned(sizeof kind), s.end, unsigned(sizeof s.end)) != 8) continue;
-        if (strcmp(rules, "S1") != 0) continue;   // another ruleset: not comparable
+        if (strcmp(rules, Ruleset) != 0) continue;   // another ruleset: not comparable
         s.daily = strcmp(kind, "daily") == 0;
         g_scores.push_back(s);
     }
@@ -113,14 +117,14 @@ void SaveRun() {
     fclose(f);
 }
 
-Chaos::Rules RulesS1(uint32_t seed) {
+Chaos::Rules RulesS2(uint32_t seed) {
     Chaos::Rules r{};
     for (int k = 0; k < ZoneCount; ++k) {
         r.on[k] = k != Z_Missions;
         r.weight[k] = k == Z_Misc ? 5 : 10;
         r.length[k] = k == Z_Camera || k == Z_Visual ? 0.35f : 1.0f;
         r.rate[k] = k == Z_Deform ? 5.0f : 1.0f;
-        r.persist[k] = !(k == Z_Camera || k == Z_Visual || k == Z_Hud);
+        r.persist[k] = !(k == Z_Camera || k == Z_Visual || k == Z_Hud || k == Z_Lod || k == Z_Weather);
     }
     r.zoneDuration = 20.0f;
     r.rateMax = 6.0f;
@@ -179,13 +183,13 @@ void Start(bool daily) {
     if (daily) {   // the same zones in the same order for everyone today
         int y, m, d;
         Today(y, m, d);
-        seed = Rng::Hash(uint32_t(y * 10000 + m * 100 + d) ^ 0x53315331u);
+        seed = Rng::Hash(uint32_t(y * 10000 + m * 100 + d) ^ 0x53325332u);
     } else {
         LARGE_INTEGER t;
         QueryPerformanceCounter(&t);
         seed = uint32_t(t.QuadPart) ^ GetTickCount();
     }
-    const Chaos::Rules r = RulesS1(seed);
+    const Chaos::Rules r = RulesS2(seed);
     Chaos::SetRules(&r);
     g_on = true;
     g_daily = daily;
@@ -200,7 +204,7 @@ void Start(bool daily) {
     g_pedGen = PedGen(g_ped);
     g_over = false;
     SaveRun();
-    Log("survival start (S1, %s)", daily ? "daily challenge" : "free run");
+    Log("survival start (%s, %s)", Ruleset, daily ? "daily challenge" : "free run");
 }
 
 void GiveUp() { End("gave up"); }
@@ -250,8 +254,8 @@ void Blamed() {
     if (g_on) g_points *= 0.95;
 }
 
-const char* RulesName() { return "S1"; }
-const char* RulesText() { return "S1: 12 min, 4 zones, damage kept"; }
+const char* RulesName() { return Ruleset; }
+const char* RulesText() { return "S2: 12 min, 4 zones, damage kept"; }
 
 int Top(Score* out, int n) {
     int k = 0;

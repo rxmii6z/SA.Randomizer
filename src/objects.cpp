@@ -48,24 +48,86 @@ const Range Ranges[] = {
     // collision models of every model: bounding box and sphere, the spheres, the boxes, the mesh
     {Z_Collision, K_ColModel, 0x00, 0x28}, {Z_Collision, K_ColSphere, 0x00, 0x10},
     {Z_Collision, K_ColBox, 0x00, 0x18}, {Z_Collision, K_ColVertex, 0, 6}, {Z_Collision, K_ColVertex, 0, 6},
-    // CPed's own part: AI, intelligence, stats, health, weapons slots, anims...
-    {Z_Peds, K_PedPool, 0x138, 0x7C4},
-    // CVehicle and its subclass (automobile, bike, boat...), the autopilot cut out
-    {Z_Vehicles, K_VehPool, 0x138, 0x390}, {Z_Vehicles, K_VehPool, 0x428, 0xA18},
+    // CPed's own part: AI, intelligence, stats, health, weapons slots, anims... Not its audio entities (ped
+    // sounds +0x13C, speech +0x294, weapon sounds +0x394): bank and slot numbers, sound ids. A wrong one is
+    // CAEAudioHardware::IsSoundBankLoaded reading out of its table (0x4E0239, 2026-12-12), never a glitch.
+    {Z_Peds, K_PedPool, 0x138, 0x13C}, {Z_Peds, K_PedPool, 0x440, 0x7C4},
+    // CVehicle and its subclass (automobile, bike, boat...), the autopilot cut out. Not the audio entity
+    // (CAEVehicleAudioEntity +0x138..0x384: the engine bank and slot at +0x218 crashed there) nor the handling
+    // pointers after it.
+    {Z_Vehicles, K_VehPool, 0x428, 0xA18},
     // the whole handling entry of every model, and the vehicle model infos (wheels, seats, colours, parts...)
     {Z_Vehicles, K_Handling, 0x00, 0xE0}, {Z_Vehicles, K_VehModel, 0x20, 0x308},
     // CAutoPilot (CVehicle +0x390, 0x98 bytes): path nodes, driving style, cruise speed, mission...
     {Z_Traffic, K_VehPool, 0x390, 0x428},
     // the road network itself: where the nodes are, how wide the roads are
     {Z_Traffic, K_PathNode, 0x08, 0x0E}, {Z_Traffic, K_PathNode, 0x08, 0x0E}, {Z_Traffic, K_PathNode, 0x16, 0x17},
-    // CWeaponInfo, all of it
-    {Z_Weapons, K_WeaponInfo, 0x00, 0x70},
-    // CBaseModelInfo: hash, refs, txd, alpha, 2dfx, flags (Visual); collision, draw distance (Lod)
-    {Z_Visual, K_ModelInfo, 0x04, 0x14}, {Z_Lod, K_ModelInfo, 0x14, 0x1C},
+    // CWeaponInfo: ranges, flags, clip, damage, fire offset, accuracy, speeds, anim times, radius, spread. Not the
+    // numbers that index something (fire type +0x00, model ids +0x0C/+0x10, slot +0x14, anim group +0x1C,
+    // skill +0x30, stat +0x34, aim offset and combos +0x6C): a wrong one is a crash, never a glitch.
+    {Z_Weapons, K_WeaponInfo, 0x04, 0x0C}, {Z_Weapons, K_WeaponInfo, 0x18, 0x1C},
+    {Z_Weapons, K_WeaponInfo, 0x20, 0x30}, {Z_Weapons, K_WeaponInfo, 0x38, 0x6C},
+    // CBaseModelInfo: alpha +0x0C and flags +0x12 (Visual); collision, draw distance (Lod). Not the name hash
+    // +0x04, the ref count +0x08, the txd +0x0A, the 2dfx count and index +0x0D, the object info +0x10: the
+    // streaming frees a model still in use and CBaseModelInfo::RemoveRef crashes (0x4C4BB0, both test PCs).
+    {Z_Visual, K_ModelInfo, 0x0C, 0x0D}, {Z_Visual, K_ModelInfo, 0x12, 0x14}, {Z_Lod, K_ModelInfo, 0x14, 0x1C},
     // the world around the player: the collision mesh and the drawn mesh of the buildings and objects there
     {Z_Deform, K_NearCol, 0, 6}, {Z_Deform, K_NearMesh, 0, 12}, {Z_Deform, K_NearMesh, 0, 12},
 };
 constexpr int RangeCount = int(sizeof Ranges / sizeof Ranges[0]);
+
+// Fields inside the ranges that hold a number the game looks something up with: a model, a txd, a weapon
+// type, a slot. Changing one is a crash when the object goes, never a glitch (2026-12-12, two PCs).
+struct Hole { Kind kind; uint16_t lo, hi; };
+const Hole Holes[] = {
+    // CObject (size 0x17C; layout from gta-reversed, anchors +0x14A and +0x16A seen in ~CObject)
+    {K_ObjPool, 0x13C, 0x140},   // object type (mission, temp...): decides when and how it is removed
+    {K_ObjPool, 0x144, 0x14C},   // col damage effect, special col response (switches), garage door index, last
+                                 // weapon type, col lighting, ref model index (+0x14A: ~CObject 0x59F73A ->
+                                 // RemoveRef 0x4C4BB0, Momo's PC)
+    {K_ObjPool, 0x168, 0x16C},   // streamed script brain, remap txd (+0x16A: ~CObject -> CTxdStore::RemoveRef)
+    // CPed (size 0x79C; anchors: health +0x540, rotation +0x558, vehicle +0x58C, weapons +0x5A0)
+    {K_PedPool, 0x484, 0x485},   // created by
+    {K_PedPool, 0x4D4, 0x4D8},   // anim group: an index (4 points on the test PCs)
+    {K_PedPool, 0x4F4, 0x4F8},   // weapon object, its model freed at 0x5E3A08
+    {K_PedPool, 0x530, 0x53C},   // ped state, move state, swim move state: jump tables
+    {K_PedPool, 0x598, 0x59C},   // ped type: index into the ped types
+    {K_PedPool, 0x70C, 0x714},   // saved and delayed weapon types
+    {K_PedPool, 0x718, 0x719},   // active weapon slot: an index into the slots
+    {K_PedPool, 0x72C, 0x72F},   // weapon skill, fighting style, attack moves: indexes into the fight tables
+    {K_PedPool, 0x740, 0x744},   // weapon model id
+    {K_PedPool, 0x754, 0x755},   // body part to remove
+    {K_PedPool, 0x760, 0x761},   // last weapon type that hit it
+    {K_PedPool, 0x794, 0x796},   // streamed script brain
+    // CVehicle (layout from gta-reversed, MIT; anchors: driver +0x460, health +0x4C0, size 0x5A0)
+    {K_VehPool, 0x438, 0x458},   // extras and the 15 upgrades: model ids
+    {K_VehPool, 0x484, 0x48C},   // passengers in, getting in/out, max passengers (the loop over the seats:
+                                 // 0x6E2BEE, 2026-12-12), windows, nitro, special col model index
+    {K_VehPool, 0x4AC, 0x4B0},   // road block peds: position index and count
+    {K_VehPool, 0x508, 0x50C},   // last weapon type that hit it: looked up in the weapon infos
+    {K_VehPool, 0x514, 0x518},   // vehicle weapon in use
+    {K_VehPool, 0x590, 0x59C},   // vehicle type and subtype (which class the game takes it for), remap txds
+    // CAutomobile (anchors from gta-reversed: damage manager +0x5A0, wheel col points +0x724, flags +0x868,
+    // audio revs +0x964). On a bike or a boat these bytes are other fields: they are just left alone too.
+    {K_VehPool, 0x5A5, 0x5B8},   // wheel, door, light and panel status (the engine status +0x5A4 stays)
+    {K_VehPool, 0x5C0, 0x5C2}, {K_VehPool, 0x5D8, 0x5DA}, {K_VehPool, 0x5F0, 0x5F2},   // doors: axis, state
+    {K_VehPool, 0x608, 0x60A}, {K_VehPool, 0x620, 0x622}, {K_VehPool, 0x638, 0x63A},
+    {K_VehPool, 0x714, 0x716},   // swinging chassis: axis, state
+    {K_VehPool, 0x6AC, 0x6B0}, {K_VehPool, 0x6CC, 0x6D0}, {K_VehPool, 0x6EC, 0x6F0},   // panels: frame id, axis
+    {K_VehPool, 0x810, 0x828},   // skidmark types, blood and mud states of the wheels
+    {K_VehPool, 0x960, 0x963},   // wheels touching, drive wheels on the ground
+    {K_VehPool, 0x968, 0x978},   // wheel states
+};
+bool InHole(Kind kind, uint32_t ofs, int size) {   // to the byte: a hole does not take its neighbours with it
+    const uint32_t lo = ofs, hi = ofs + uint32_t(size);
+    for (const Hole& h : Holes)
+        if (h.kind == kind && lo < h.hi && hi > h.lo) return true;
+    if (kind == K_PedPool && lo < 0x5A0 + 13 * 0x1C && hi > 0x5A0) {
+        const uint32_t in = (lo < 0x5A0 ? 0 : lo - 0x5A0) % 0x1C;
+        if (in < 8) return true;   // CWeapon slots (13 x 0x1C): type +0 (weapon infos), state +4 (a switch)
+    }
+    return false;
+}
 
 int g_ranges[ZoneCount][16];   // per zone: indexes into Ranges (picked evenly: small ones get their turn)
 int g_rangeCount[ZoneCount];
@@ -312,7 +374,7 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
             const int axis = lr.Int(3);
             t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
             t.key = 0xF0000000u | (uint32_t(K_NearCol) << 16);
-            t.pool = 5; t.gen = uint32_t(data);
+            t.pool = 5; t.gen = uint32_t(verts);   // the vertex array itself, as for the drawn meshes
             t.type = T_u16; t.direct = true;
             int16_t o;
             if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
@@ -335,7 +397,8 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
         const int axis = lr.Int(3);
         t.addr = uint32_t(verts + uintptr_t(lr.Int(n)) * 12u + 4u * uintptr_t(axis));
         t.key = 0xF0000000u | (uint32_t(K_NearMesh) << 16);
-        t.pool = 7; t.gen = uint32_t(geo);
+        t.pool = 7; t.gen = uint32_t(verts);   // the vertex array itself: a model streamed in again can get the
+                                               // same geometry address and its vertices elsewhere (0x49646550)
         t.type = T_f32; t.direct = true;
         float o;
         if (!Undo::Original(t.addr, &o, 4)) o = Mem<float>(t.addr);
@@ -377,6 +440,7 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
     int size = roll == 0 ? 4 : roll == 1 ? 2 : 1;
     ofs &= ~uint32_t(size - 1);
     if (ofs < r->lo || ofs + uint32_t(size) > r->hi) { size = 1; ofs = uint32_t(r->lo + rngOut->Int(r->hi - r->lo)); }
+    if (InHole(r->kind, ofs, size)) return false;
 
     // the aligned dword around it: a pointer is never touched, not even a byte of it (an int that happens to
     // look like one is lost, a crash is worse). Once a dword of a kind was seen holding a pointer, that offset
@@ -406,9 +470,17 @@ bool StillThere(uint8_t pool, uint16_t slot, uint32_t gen) {
         return flags && slot < size && flags[slot] == gen;
     }
     case 4: return ColModelOf(slot) == gen;   // the model was streamed out: its col model went with it
-    case 5: { const uintptr_t c = ColModelOf(slot); return c && Mem<uintptr_t>(c + 0x2C) == gen; }
+    case 5: {   // the collision streamed out, or in again with its vertices elsewhere
+        const uintptr_t c = ColModelOf(slot);
+        const uintptr_t data = c ? Mem<uintptr_t>(c + 0x2C) : 0;
+        return data && PointsToMemory(uint32_t(data)) && Mem<uintptr_t>(data + 0x14) == gen;
+    }
     case 6: return slot < 64 && Mem<uintptr_t>(PathNodes + 4u * slot) == gen;   // the area was unloaded
-    case 7: return GeometryOf(slot) == gen;                                      // the model was streamed out
+    case 7: {   // the model was streamed out, or in again with its vertices elsewhere
+        const uintptr_t geo = GeometryOf(slot);
+        const uintptr_t mt = geo ? Mem<uintptr_t>(geo + 0x5C) : 0;
+        return mt && PointsToMemory(uint32_t(mt)) && Mem<uintptr_t>(mt + 0x14) == gen;
+    }
     default: return true;
     }
 }

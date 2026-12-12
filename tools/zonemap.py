@@ -111,6 +111,100 @@ ANCHORS = [
     (0x742300, "Weapons", "CWeapon::Fire"),
 ]
 
+# ---- names (gta-reversed, MIT: https://github.com/gta-reversed/gta-reversed) --------------------------------
+# grnames.tsv (tools/grnames.py): address, size, type, Class::name, comment. A variable with a name goes by its
+# class: the code ranges above put a third of them in the wrong zone (the pad state in Weapons, the stats in
+# Collision, the model ids in Misc...). "x-..." = never touched.
+CLASS_ZONE = {
+    # never: input, core, ids and streaming, saves, menus, cheats, cutscenes
+    **dict.fromkeys(["Pad", "MenuManager", "MenuManager_Pages", "MenuManager_Draw", "MenuManager_Input", "WindowedMode",
+                     "WinPlatform", "MenuSystem", "ControllerConfigManager"], "x-Input"),
+    **dict.fromkeys(["Timer", "Pools", "MatrixLinkList", "QuadTreeNode", "Matrix", "Game", "app", "app_game",
+                     "MemoryMgr", "References", "IniFile", "LoadMonitor", "CutsceneMgr", "CutsceneObject", "Sprite2d",
+                     "VideoMode", "RenderWare", "D3DResourceSystem", "Gamma", "Font", "OctTree", "Replay"], "x-Core"),
+    **dict.fromkeys(["ModelIndices", "Streaming", "ColStore", "IplStore", "TxdStore", "CdStreamInfo", "Clothes",
+                     "ClothesBuilder", "PlayerSkin", "ModelInfo", "TempColModels", "ColAccel", "FileLoader",
+                     "DamageAtomicModelInfo", "RpAnimBlend", "2dEffect", "Building", "AnimManager",
+                     "VehicleModelInfo"], "x-Ids"),   # the colour table is let back in below (NAME_ZONE)
+    **dict.fromkeys(["Stats", "GenericGameStorage"], "x-Save"),
+    **dict.fromkeys(["LoadingScreen", "Credits"], "x-Menu"),
+    "Cheat": "x-Cheat",
+    # where they belong
+    **dict.fromkeys(["Hud", "Radar", "UserDisplay", "HudColours", "Messages"], "Hud"),
+    **dict.fromkeys(["PostEffects", "MotionBlurStreaks", "Shadows", "StencilShadows", "Mirrors", "Coronas", "3dMarkers",
+                     "3dMarker", "TrafficLights", "WaterCannon", "SpecialFX", "Sprite", "Fx", "FxManager", "Glass",
+                     "MBlur", "Checkpoints", "ShinyTexts", "BrightLights", "CustomRoadsignMgr", "CustomCarPlateMgr",
+                     "RwHelper", "PlantMgr", "CustomCarEnvMapPipeline", "CustomBuildingDNPipeline",
+                     "CustomBuildingPipeline", "GrassRenderer", "PPTriPlantBuffer", "PlantSurfPropMgr", "CarFXRenderer",
+                     "PointLights"], "Visual"),
+    **dict.fromkeys(["Renderer", "VisibilityPlugins", "Occluder", "Occlusion", "CullZones"], "Lod"),
+    **dict.fromkeys(["TimeCycle", "Weather", "Clouds", "Birds", "Clock", "WaterLevel", "WindModifiers"], "Weather"),
+    **dict.fromkeys(["Camera", "Cam", "HandShaker", "IdleCam", "Draw"], "Camera"),
+    **dict.fromkeys(["CarCtrl", "PathFind", "PopCycle", "RoadBlocks", "TheCarGenerators"], "Traffic"),
+    **dict.fromkeys(["Population", "Gangs", "PedGroups", "CarEnterExit", "Cover", "BoneNode", "InterestingEvents",
+                     "PlayerPed", "PedIntelligence", "PedStats", "PedIK", "PedGeometryAnalyser", "EventScanner",
+                     "PedDamageResponseCalculator", "PedShelterAttractor", "PlayerRelationshipRecorder"], "Peds"),
+    **dict.fromkeys(["Vehicle", "Automobile", "Plane", "Boat", "Train", "Heli", "QuadBike", "MonsterTruck", "Bike",
+                     "BouncingPanel", "cTransmission", "CarGenerator", "cHandlingDataMgr"], "Vehicles"),
+    **dict.fromkeys(["Physical", "Entity", "Object", "BreakObject_c", "Buoyancy"], "Physics"),
+    **dict.fromkeys(["Collision"], "Collision"),
+    **dict.fromkeys(["Weapon", "WeaponInfo", "BulletInfo", "ShotInfo", "Explosion", "ProjectileInfo", "Fire",
+                     "WeaponEffects"], "Weapons"),
+    **dict.fromkeys(["TheScripts", "RunningScript", "Restart", "TaskSequences", "DecisionMakerTypes", "GangWars"],
+                    "Missions"),
+    **dict.fromkeys(["AudioZones"], "Audio"),
+}
+NAME_ZONE = {   # single names that go elsewhere than their class
+    "VehicleModelInfo::ms_vehicleColourTable": "Visual", "VehicleModelInfo::fEnvMapDefaultCoeff": "Visual",
+    "VehicleModelInfo::fRearDoubleWheelOffsetFactor": "Vehicles",
+}
+# A count, an index or an id: a wrong one reads out of an array. Integers only.
+ID_NAME = re.compile(r"(Num|num|Count|count|Total|Size|Idx|Index|index|Id$|ID$|Slot|slot|Offset$|Handle|Model|Link|List|"
+                     r"Node|node|Upgrade)")
+# Not seen by the scan (referenced only from excluded code, or as an array): plain tuning values, added by hand.
+ADD = {
+    "Lod": ["Renderer::ms_lodDistScale", "Renderer::ms_lowLodDistScale", "VisibilityPlugins::ms_cullBigCompsDist",
+            "VisibilityPlugins::ms_cullCompsDist", "VisibilityPlugins::ms_pedFadeDist", "VisibilityPlugins::ms_pedLodDist",
+            "VisibilityPlugins::ms_bigVehicleLod0Dist", "VisibilityPlugins::ms_vehicleLod1Dist",
+            "VisibilityPlugins::ms_vehicleLod0Dist", "VisibilityPlugins::ms_vehicleLod0RenderMultiPassDist"],
+    "Camera": ["Draw::ms_fFOV"],
+    "Vehicles": ["Vehicle::CAR_NOS_EXTRA_SKID_LOSS", "Vehicle::fDamagePosSpeedShift", "Vehicle::DIFF_LIMIT",
+                 "Vehicle::DIFF_SPRING_MULT_X", "Vehicle::DIFF_SPRING_MULT_Y", "Vehicle::DIFF_SPRING_MULT_Z",
+                 "Vehicle::DIFF_SPRING_COMPRESS_MULT", "Plane::PLANE_DAMAGE_THRESHHOLD", "Boat::fTimeMult"],
+    "Weather": ["WaterLevel::faWaveMultipliersX", "WaterLevel::faWaveMultipliersY"],
+    "Visual": ["PostEffects::m_colourLeftUOffset", "PostEffects::m_colourRightUOffset", "PostEffects::m_colourTopVOffset",
+               "PostEffects::m_colourBottomVOffset", "CarFXRenderer::gSpecIntensity", "TimeCycle::m_fShadowDisplacementX",
+               "TimeCycle::m_fShadowDisplacementY", "TimeCycle::m_fShadowSideX", "TimeCycle::m_fShadowSideY",
+               "TimeCycle::m_fShadowFrontX", "TimeCycle::m_fShadowFrontY", "VehicleModelInfo::ms_vehicleColourTable"],
+    "Weapons": ["ShotInfo::RandTable"],
+    "Audio": ["AEFireAudioEntity::gfFireFrequencyVariations"],
+}
+
+
+def load_names(path):
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            a, size, t, n, c = line.rstrip("\n").split("\t")
+            rows.append((int(a, 16), int(size), t, n))
+    rows.sort()
+    out = []
+    for i, (a, size, t, n) in enumerate(rows):   # an unknown size runs to the next name (an array of structs...)
+        nxt = rows[i + 1][0] if i + 1 < len(rows) else a + 4
+        out.append((a, size if size else min(nxt - a, 0x400), t, n))   # unknown: up to the next name, not too far
+    return out
+
+
+def name_of(names, starts, a):
+    i = bisect.bisect_right(starts, a) - 1
+    if i < 0:
+        return None
+    b, size, t, n = names[i]
+    if a >= b + size:
+        return None
+    return (n if a == b else f"{n}+0x{a - b:X}"), n, t
+
+
 FLOAT_SSE = re.compile(r"ss$")
 OPER = re.compile(r"(byte|word|dword|qword|tbyte|xmmword) ptr \[([^\]]+)\]")
 
@@ -197,6 +291,8 @@ def main():
     ap.add_argument("--inc")
     ap.add_argument("--report")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--names", default=os.path.join(HERE, "grnames.tsv"))
+    ap.add_argument("--names-inc")
     args = ap.parse_args()
     with open(os.path.join(HERE, "zonescan.pkl"), "rb") as f:
         scan = pickle.load(f)
@@ -266,6 +362,51 @@ def main():
         rows.append((a, zone, t, a < 0x8A4000, writes[a] == 0, total, nfun))
     rows.sort()
 
+    # names: the class decides the zone, ids are never touched, a few unseen tuning values are added
+    names = load_names(args.names) if os.path.exists(args.names) else []
+    starts_n = [x[0] for x in names]
+    label = {}
+    moved = collections.Counter()
+    for i, (a, zone, t, ro, nw, total, nfun) in enumerate(rows):
+        r = name_of(names, starts_n, a)
+        if not r:
+            continue
+        label[a], full, decl = r
+        cls = full.split("::")[0]
+        z = NAME_ZONE.get(full, CLASS_ZONE.get(cls, zone))
+        if t in ("i32", "u16", "u8") and ID_NAME.search(full.split("::")[1]) and not decl.startswith(("float", "std::array<float")):
+            z = "x-Ids"
+        if zone.startswith("x-") and not z.startswith("x-"):
+            z = zone   # touched by excluded code: stays out whatever its name
+        if z != zone:
+            moved[(zone, z)] += 1
+            rows[i] = (a, z, t, ro, nw, total, nfun)
+    have = {r[0] for r in rows}
+    byname = {n: (a, size, t) for a, size, t, n in names}
+    added = 0
+    for zone, ns in ADD.items():
+        for n in ns:
+            if n not in byname:
+                print("ADD: unknown name", n)
+                continue
+            a0, size, decl = byname[n]
+            t = "u8" if "uint8" in decl or "CRGBA" in decl else "f32"
+            step = 1 if t == "u8" else 4
+            span = max(size, step)
+            if n.endswith("ms_vehicleColourTable"):
+                span = 64 * 4   # the first 64 colours, red green blue: it would be half of Visual otherwise
+            for a in range(a0, a0 + span, step):
+                if t == "u8" and (a - a0) % 4 == 3:
+                    continue   # alpha
+                label.setdefault(a, n if a == a0 else f"{n}+0x{a - a0:X}")
+                if a in have:
+                    rows = [(x[0], zone, x[2], x[3], x[4], x[5], x[6]) if x[0] == a else x for x in rows]
+                    continue
+                rows.append((a, zone, t, a < 0x8A4000, False, 1, {zone: 1}))
+                added += 1
+    rows.sort()
+    print("names:", len(label), "named;", added, "added;", ", ".join(f"{a}->{b} {n}" for (a, b), n in moved.most_common(25)))
+
     # report
     by = collections.defaultdict(collections.Counter)
     for a, zone, t, ro, never_written, total, nfun in rows:
@@ -308,6 +449,14 @@ def main():
                     continue
                 f.write(f"{{0x{a:06X}, Z_{zone}, T_{t}, {int(ro) | (2 * int(nw))}, {min(total, 255)}}},\n")
         print("zones:", ", ".join(zones))
+    if args.names_inc:
+        with open(args.names_inc, "w", encoding="utf-8") as f:
+            f.write("// Generated by tools/zonemap.py. Names of the zone variables, from gta-reversed\n")
+            f.write("// (https://github.com/gta-reversed/gta-reversed, MIT licence). {address, \"Class::name\"}, by address.\n")
+            for a, zone, t, ro, nw, total, nfun in rows:
+                if zone.startswith("x-") or t not in ("f32", "i32", "u16", "u8") or a not in label:
+                    continue
+                f.write(f"{{0x{a:06X}, \"{label[a]}\"}},\n")
 
 
 if __name__ == "__main__":

@@ -57,10 +57,14 @@ bool KeyPressed(int vk) {   // edge-triggered
     return hit;
 }
 
+HWND g_gameWnd = nullptr;   // the game's window, seen in front once: the watchdog asks Windows if it hangs
 bool FocusOk() {   // keys only while the game window is in front
     DWORD pid = 0;
-    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-    return pid == GetCurrentProcessId();
+    const HWND w = GetForegroundWindow();
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != GetCurrentProcessId()) return false;
+    g_gameWnd = w;
+    return true;
 }
 
 // ---- freeze watchdog: when the game loop stops for 3 s, log where the main thread is and blacklist ---------
@@ -87,8 +91,10 @@ DWORD WINAPI Watchdog(LPVOID) {
         Sleep(500);
         const LONG now = g_tickCount;
         if (now != last) { last = now; still = 0; reported = false; continue; }
-        // the game loop also stops while its window is in the background (alt-tab): not a freeze
-        if (!FocusOk()) { still = 0; continue; }
+        // the game loop also stops while its window is in the background (alt-tab): not a freeze. But after 5 s
+        // without answering, Windows puts a "not responding" ghost window in front of a hung game: it is not
+        // the game's window any more, and that is a freeze (2026-12-12: hung, nothing logged)
+        if (!FocusOk() && !(g_gameWnd && IsHungAppWindow(g_gameWnd))) { still = 0; continue; }
         if (!g_tickPlaying || !g_mainThread || reported || ++still < 6) continue;
         reported = true;
         char lines[4][1400];
@@ -145,7 +151,15 @@ void EngineTick() {
             g_paused = !g_paused; if (g_paused) StopAll(); Log(g_paused ? "paused" : "resumed");
         }
         if (KeyPressed(g_keyForce) && !g_paused && Playing()) Chaos::Force(E01());
-        if (KeyPressed(g_keyBlame)) { Chaos::Blame(); Survival::Blamed(); }
+        if (KeyPressed(g_keyBlame)) {
+            // nothing left to undo: the broken state is not a value of ours (a NaN rotation...): repair the player
+            if (Chaos::AnyActive()) { Chaos::Blame(); Survival::Blamed(); }
+            else {
+                const bool player = RepairPlayer();
+                RepairCamera(true);
+                Log("F8: nothing left to undo: %s, camera restored", player ? "the player was repaired" : "player fine");
+            }
+        }
     }
 
     const bool cut = Mem<uint8_t>(Addr::CutsceneRun) != 0;
@@ -163,6 +177,9 @@ void EngineTick() {
     s_wasRun = Survival::Active();
     Chaos::Tick(dt, E01());
     if (Chaos::AnyActive()) SafetyNet();
+    static int s_repairs = 0;
+    if (RepairPlayer() && ++s_repairs <= 20) Log("player rotation or forces were not finite: rebuilt (%d)", s_repairs);
+    if (RepairCamera(false) && ++s_repairs <= 20) Log("camera matrix was not finite: restored (%d)", s_repairs);
     // Thrown out 3 times within 2 s: a value written before the first throw keeps doing it. The guard alone
     // would put the player back forever, so the writes before that first throw are blamed and undone.
     static int s_rescues = 0, s_burst = 0;
@@ -172,7 +189,11 @@ void EngineTick() {
     if (PlayerGuard()) {
         if (++s_rescues <= 20) Log("player thrown out of the map: put back (%d)", s_rescues);
         if (s_burst == 0) { s_mark = Chaos::Written(); s_window = 2.0f; }
-        if (++s_burst >= 3) { Chaos::BlameBefore(s_mark); s_burst = 0; s_window = 0.0f; s_rescues = 0; }
+        if (++s_burst >= 3) {
+            if (Chaos::AnyActive()) Chaos::BlameBefore(s_mark);
+            else { RepairCamera(true); Log("player thrown out again and again with nothing left to undo: camera restored"); }
+            s_burst = 0; s_window = 0.0f; s_rescues = 0;
+        }
     }
 }
 

@@ -1,5 +1,73 @@
 # Changelog
 
+## Unreleased
+
+From the first test evening on two PCs (both suspects files compared).
+
+### Added
+- a crash now logs the bad address, the registers and the game code on the stack, to find what broke
+- **names**: every variable a zone writes has its name now (from gta-reversed, MIT), in the suspects file and in
+  the F8 log
+- the zones are sorted by those names: a third of the variables were in the wrong zone (the pad state in
+  Weapons, which broke the controls; the stats in Collision; the model ids in Misc). Input, timer, pools,
+  streaming, model ids, saves, menus, cutscenes and cheats are never touched, nor any integer named as a count,
+  an index, an id or a slot
+- new values: the LOD and fade distances of peds, vehicles and components (Lod), the field of view (Camera,
+  15 to 150 degrees), the differential and suspension constants (Vehicles), the waves of the sea (Weather), the
+  colour offsets of the post effects, the shadows of the time cycle and the car colour table (Visual), the
+  bullet spread table (Weapons), the fire sound pitch (Audio)
+- **built-in blacklist**: the 84 values banned on both test PCs on their own are banned out of the box, so a new
+  player does not have to crash on them first
+- **parole** against false positives: a crash gives a point to the 16 writes before it, and only one of them did
+  it, so most bans are innocent (on one PC, 46 of the 86 Traffic values were banned). A value banned on the bare
+  minimum (2 points) is now tried again once in a while; if the game survives it, it gets a point back and is
+  free again. A guilty one crashes once more and is banned for good
+
+### Changed
+- the Lod and Weather zones no longer keep their changes by default (Persist=0): kept LOD changes left the map
+  broken for good, kept weather changes stayed for the whole session. S2 does the same
+- CWeather::Earthquake is never written: the camera shook as in an explosion, and the game never set it back
+- Survival ruleset **S2**: same rules as S1, but the zones hold other values now, so S1 scores are not
+  comparable and are left out of the top 5 (they stay in the file). The daily challenge seed changed too
+
+### Fixed
+- crash with a jump into text (0x49646550) after a long Deform zone: a model streamed out and in again could get
+  its old geometry address back with its vertices elsewhere, and the kept vertex changes were written into
+  memory that now held something else. A deformed vertex is tied to its vertex array now, and stale ones are
+  swept before every undo
+- a freeze with nothing logged: the watchdog skipped it because Windows had put its "not responding" ghost window
+  in front of the game. A hung game window counts as a freeze now
+- link, list, node and upgrade numbers are never written (the road node links of PathFind, the linked
+  upgrades of the vehicle models, the nearby occluder list): wrong ones can send the game in circles
+- crash in the vehicle seat loop (0x6E2BEE): the Vehicles zone changed a vehicle's max passengers, and the
+  game read past its seats. Peds, vehicles, cars and objects were then gone through field by field (layouts
+  from gta-reversed, checked against known offsets): their counts, indexes, ids, types and states (anim group,
+  ped type, ped state, weapon types and states, fighting style, upgrades, passengers, vehicle type, damage
+  status, door axes, panel frames, wheel states, object type, garage door index...) are left alone. Health,
+  speeds, angles, dirt, engine status and the rest still change
+- falling forever through the void (the collision around gone, or not loaded at a spawn): when the player falls
+  fast below the sea with no ground at all under, the nearest ground is searched in rings around (8 to 256 m,
+  roofs count), then around the last place the player stood on, and the player is put there. Thrown out of
+  the map goes to the nearest ground too, not back over the void
+- no more cars (or peds) spawning after a Traffic or Peds zone: it changed one of the game's counters (cars
+  of each kind, peds of each kind...). A counter never matches what it counts again, and undoing it puts a
+  stale number back. The 39 counters of the game (integers it counts up and down) are never written now
+- crash when an object is removed (`CBaseModelInfo::RemoveRef`, 0x4C4BB0, Momo's PC at a Survival start): the
+  Physics zone changed the object's reference model number and remap txd. Those fields, the ped's model id,
+  active weapon slot and weapon types are now left alone
+- crash in the sound bank code (0x4E0239): the Vehicles and Peds zones changed the bank and slot numbers of
+  their audio entities. The audio entities of peds and vehicles are left out
+- F8 writes the blamed values to the log, and the journal can be read while the game runs
+- white screen with the player thrown out of the map in a loop, that F8 could not repair: everything was
+  undone already, but the player's rotation (or the camera's) had become NaN while the values were wrong, and
+  undoing them does not bring that back. The player's rotation, heading and forces, and the camera, are now
+  checked every frame and rebuilt when not finite. F8 with nothing left to undo repairs the player and restores
+  the camera instead of doing nothing
+- recurring crashes (`CBaseModelInfo::RemoveRef`, 0x4C4BB0): the Visual zone changed the ref count, txd, 2dfx
+  and object info numbers of the model infos. Only their alpha and flags change now
+- the Weapons zone no longer changes the numbers of a weapon that index something (fire type, model ids, slot,
+  anim group, skill, combos): a wrong one was always a crash, never a glitch
+
 ## v0.1 (test version) - 2026-12-12
 
 A test version: v1.0.0 was withdrawn to be reworked. The changes below are against v1.0.0.

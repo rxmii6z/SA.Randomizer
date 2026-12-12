@@ -46,6 +46,126 @@ float g_good[3];
 bool g_hasGood = false;
 }  // namespace
 
+// The state of the player that is derived from the values a zone writes, and that undoing them does not bring
+// back: the rotation in the matrix, the heading of a ped, the forces of CPhysical. Once one is NaN or absurd,
+// the physics throws the player out every frame and the camera follows it into a white screen (2026-12-12:
+// F8 had nothing left to undo, the screen stayed white). Rebuilt here: true when something was.
+bool Finite(const float* v, int n) { for (int i = 0; i < n; ++i) if (!std::isfinite(v[i])) return false; return true; }
+bool UnitAxis(const float* v) {
+    if (!Finite(v, 3)) return false;
+    const float l2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    return l2 > 0.8f && l2 < 1.2f;
+}
+bool RepairEntity(uintptr_t e, bool isPed) {
+    bool fixed = false;
+    float* phys = &Mem<float>(e + 0x44);   // move, turn, friction move, friction turn, force, torque: 18 floats
+    for (int i = 0; i < 18; i += 3)
+        if (!Finite(phys + i, 3)) { phys[i] = phys[i + 1] = phys[i + 2] = 0.0f; fixed = true; }
+    if (isPed) {
+        float* rot = &Mem<float>(e + 0x558);   // CPed current and aiming rotation (radians)
+        for (int i = 0; i < 2; ++i)
+            if (!std::isfinite(rot[i]) || std::fabs(rot[i]) > 100.0f) { rot[i] = 0.0f; fixed = true; }
+    }
+    const uintptr_t m = Mem<uintptr_t>(e + 0x14);
+    if (!m) return fixed;
+    float* right = &Mem<float>(m + 0x00);
+    float* fwd = &Mem<float>(m + 0x10);
+    float* up = &Mem<float>(m + 0x20);
+    const float dot = Finite(right, 3) && Finite(fwd, 3) ? right[0] * fwd[0] + right[1] * fwd[1] + right[2] * fwd[2] : 9.0f;
+    if (UnitAxis(right) && UnitAxis(fwd) && UnitAxis(up) && std::fabs(dot) < 0.2f) return fixed;
+    // keep the heading when the forward axis still has one, upright otherwise
+    float h = 0.0f;
+    if (std::isfinite(fwd[0]) && std::isfinite(fwd[1]) && fwd[0] * fwd[0] + fwd[1] * fwd[1] > 1e-4f) h = std::atan2(-fwd[0], fwd[1]);
+    if (isPed) { Mem<float>(e + 0x558) = h; Mem<float>(e + 0x55C) = h; }
+    const float c = std::cos(h), sn = std::sin(h);
+    right[0] = c;   right[1] = sn; right[2] = 0.0f;
+    fwd[0] = -sn;   fwd[1] = c;    fwd[2] = 0.0f;
+    up[0] = 0.0f;   up[1] = 0.0f;  up[2] = 1.0f;
+    return true;
+}
+
+bool RepairPlayer() {
+    const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
+    if (!ped) return false;
+    bool fixed = RepairEntity(ped, true);
+    if (Mem<uint32_t>(ped + 0x46C) & 0x100) {
+        const uintptr_t veh = Mem<uintptr_t>(ped + 0x58C);
+        if (veh) fixed |= RepairEntity(veh, false);
+    }
+    return fixed;
+}
+
+// TheCamera (CCamera 0xB6F028): a CPlaceable too. Once its matrix is NaN, the smoothing of the follow camera
+// keeps it NaN forever: white screen. CCamera::Restore (0x50B930, thiscall; what the scripts call after a
+// cutscene) puts the follow camera back behind the player.
+constexpr uintptr_t TheCamera = 0xB6F028, CamRestore = 0x50B930;
+bool CameraBroken() {
+    const uintptr_t m = Mem<uintptr_t>(TheCamera + 0x14);
+    const float* v = m ? &Mem<float>(m) : &Mem<float>(TheCamera + 0x04);
+    if (!m) return !Finite(v, 3);
+    return !Finite(v, 3) || !Finite(v + 4, 3) || !Finite(v + 8, 3) || !Finite(v + 12, 3);
+}
+void RestoreCamera() { reinterpret_cast<void(__thiscall*)(uintptr_t)>(CamRestore)(TheCamera); }
+
+bool RepairCamera(bool force) {
+    if (!force && !CameraBroken()) return false;
+    const uintptr_t m = Mem<uintptr_t>(TheCamera + 0x14);
+    if (m && CameraBroken()) {   // a sane matrix first: Restore keeps the position as its start
+        float* v = &Mem<float>(m);
+        const float id[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+        for (int i = 0; i < 12; ++i) if (i % 4 != 3) v[i] = id[i];
+        const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
+        if (ped) { const float* p = PosOf(ped); if (InWorld(p)) { v[12] = p[0]; v[13] = p[1] - 4.0f; v[14] = p[2] + 2.0f; } }
+    }
+    RestoreCamera();
+    return true;
+}
+
+// CWorld::FindGroundZFor3DCoord (0x5696C0, cdecl): a line from (x, y, z) down to -1000 against the buildings;
+// found tells whether it hit something.
+using GroundFn = float(__cdecl*)(float, float, float, bool*, uintptr_t*);
+float GroundBelow(float x, float y, float z, bool& found) {
+    found = false;
+    return reinterpret_cast<GroundFn>(0x5696C0)(x, y, z, &found, nullptr);
+}
+
+// The nearest ground around (x, y): rings of 8 to 256 m, from 1000 m high (a roof counts). Collision is only
+// loaded around the player, so a far ring finds nothing and a near one is tried first anyway.
+bool FindGroundNear(float x, float y, float out[3]) {
+    static const float rings[] = {0.0f, 8.0f, 16.0f, 32.0f, 64.0f, 128.0f, 256.0f};
+    for (float r : rings) {
+        const int n = r > 0.0f ? 12 : 1;
+        for (int k = 0; k < n; ++k) {
+            const float a = 6.2831853f * float(k) / float(n);
+            const float px = x + r * std::cos(a), py = y + r * std::sin(a);
+            if (std::fabs(px) > 2990.0f || std::fabs(py) > 2990.0f) continue;
+            bool found;
+            const float gz = GroundBelow(px, py, 1000.0f, found);
+            if (found && std::isfinite(gz) && gz > -100.0f) { out[0] = px; out[1] = py; out[2] = gz + 1.5f; return true; }
+        }
+    }
+    return false;
+}
+
+float g_ground[3];          // the last place the player stood on ground that was there
+bool g_hasGround = false;
+DWORD g_groundAt = 0;
+
+// Put the player (or the vehicle) on the nearest ground: around where it is, else around where it last stood
+// on ground, else back to the last place inside the map.
+bool Rescue(uintptr_t e, float* p) {
+    float to[3];
+    const bool here = std::isfinite(p[0]) && std::isfinite(p[1]) && FindGroundNear(p[0], p[1], to);
+    if (!here && !(g_hasGround && FindGroundNear(g_ground[0], g_ground[1], to))) {
+        if (!g_hasGood) return false;
+        to[0] = g_good[0]; to[1] = g_good[1]; to[2] = g_good[2] + 1.0f;
+    }
+    p[0] = to[0]; p[1] = to[1]; p[2] = to[2];
+    float* v = &Mem<float>(e + 0x44);   // move and turn speed
+    for (int i = 0; i < 6; ++i) v[i] = 0.0f;
+    return true;
+}
+
 bool PlayerGuard() {
     const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
     if (!ped) return false;
@@ -53,14 +173,23 @@ bool PlayerGuard() {
     const uintptr_t e = veh ? veh : ped;
     if (e != g_guarded) { g_guarded = e; g_hasGood = false; }   // got in or out: the new entity's place
     float* p = PosOf(e);
-    if (InWorld(p)) {
-        g_good[0] = p[0]; g_good[1] = p[1]; g_good[2] = p[2];
-        g_hasGood = true;
-        return false;
+    if (!InWorld(p)) return Rescue(e, p);
+    g_good[0] = p[0]; g_good[1] = p[1]; g_good[2] = p[2];
+    g_hasGood = true;
+    const DWORD now = GetTickCount();
+    if (now - g_groundAt > 500) {   // twice a second: standing on real ground here?
+        g_groundAt = now;
+        bool found;
+        const float gz = GroundBelow(p[0], p[1], p[2] + 1.0f, found);
+        if (found && p[2] - gz < 3.0f) { g_ground[0] = p[0]; g_ground[1] = p[1]; g_ground[2] = gz; g_hasGround = true; }
     }
-    if (!g_hasGood) return false;
-    p[0] = g_good[0]; p[1] = g_good[1]; p[2] = g_good[2] + 1.0f;
-    float* v = &Mem<float>(e + 0x44);   // move and turn speed
-    for (int i = 0; i < 6; ++i) v[i] = 0.0f;
-    return true;
+    // Falling into the void: fast, below the sea, and no ground at all under it (the collision around is gone,
+    // or not loaded at a spawn). Skydiving and sinking cars are slower or above something.
+    const float vz = Mem<float>(e + 0x4C);
+    if (p[2] < -20.0f && vz < -0.3f) {
+        bool found;
+        GroundBelow(p[0], p[1], p[2] + 2.0f, found);
+        if (!found) return Rescue(e, p);
+    }
+    return false;
 }

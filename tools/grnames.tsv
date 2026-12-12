@@ -1,0 +1,2356 @@
+00859CF8	1	bool	TheScripts::DbgFlag	
+00863984	4	float	Entity::GAME_GRAVITY	default 0.008f
+00866BEC	4	float	IKChainManager::s_MaxRange	999.0f
+0086F104	4	float	CarEnterExit::ms_fMaxSpeed_CanDragPedOut	0.1
+0086F108	4	float	CarEnterExit::ms_fMaxSpeed_PlayerCanDragPedOut	0.2
+008A5A80	4	size_t	Streaming::ms_memoryAvailable	25'600'000 == 25.6 MB
+008A5A84	4	uint32	Streaming::desiredNumVehiclesLoaded	
+008A5A88	1	bool	Streaming::ms_bLoadVehiclesInLoadScene	
+008A5A8C	20	std::array<int32, 5>	Streaming::ms_aDefaultCopCarModel	Last one is bike cop, not matching any level name
+008A5A9C	4	int32	Streaming::ms_DefaultCopBikeModel	
+008A5AA0	20	std::array<int32, 5>	Streaming::ms_aDefaultCopModel	Last one is bike cop, not matching any level name
+008A5AB0	4	int32	Streaming::ms_DefaultCopBikerModel	
+008A5AB4	16	std::array<int32, 4>	Streaming::ms_aDefaultAmbulanceModel	
+008A5AC4	16	std::array<int32, 4>	Streaming::ms_aDefaultMedicModel	
+008A5AD4	16	std::array<int32, 4>	Streaming::ms_aDefaultFireEngineModel	
+008A5AE4	16	std::array<int32, 4>	Streaming::ms_aDefaultFiremanModel	
+008A5B14	1	bool	Collision::bCamCollideWithVehicles	= true
+008A5B15	1	bool	Collision::bCamCollideWithObjects	= true
+008A5B16	1	bool	Collision::bCamCollideWithBuildings	= true
+008A5B17	1	bool	Collision::bCamCollideWithPeds	= true
+008A5B18	4	float	Collision::relVelCamCollisionVehiclesSqr	= 0.01f
+008A5B1C	4	int32	Collision::gFramesToConsiderSittingOnStillTrue	30
+008A5B20	4	float	CarCtrl::CarDensityMultiplier	
+008A5B24	4	uint32	CarCtrl::MaxNumberOfCarsInUse	
+008A5B28	1	bool	CarCtrl::bAllowEmergencyServicesToBeCreated	
+008A5B58	0	void (*[TOTAL_CHEATS])()	Cheat::m_aCheatFunctions	
+008A5CC8	0	int32[TOTAL_CHEATS]	Cheat::m_aCheatHashKeys	
+008A5E48	1	bool	GameLogic::bPenaltyForDeathApplies	
+008A5E49	1	bool	GameLogic::bPenaltyForArrestApplies	
+008A5E4A	1	bool	GameLogic::bLimitPlayerDistance	
+008A5E4C	4	float	GameLogic::MaxPlayerDistance	default 20.0
+008A5E50	0	eFocusedPlayer	GameLogic::n2PlayerPedInFocus	default eFocusedPlayer::NONE
+008A5F40	4	int32	GangWars::ZoneInfoForTraining	-1
+008A5F48	1	uint8	Pickups::ms_DisplayHelpMessage	
+008A5FB0	0	std::array<tPickupColour, 54>	Pickups::ms_PickupColours	
+008A6160	1	bool	Replay::bReplayEnabled	
+008A6168	0	CommandHandlerTable_t	RunningScript::s_OriginalCommandHandlerTable	
+008A61D8	0	std::array<const char*, NUM_SECTION_NAMES>	Shopping::ms_sectionNames	
+008A6204	0	std::array<float, NUM_LEVELS>	Shopping::gPriceMultipliers	
+008A6214	3	std::array<uint8, 3>	TrafficLights::aTrafficLightColoursR	
+008A6218	3	std::array<uint8, 3>	TrafficLights::aTrafficLightColoursG	
+008A621C	4	float	TrafficLights::fLightMult	
+008A625C	4	float	EventGunShot::ms_fGunShotSenseRangeForRiot2	
+008A6260	4	float	PedDamageResponseCalculator::ms_damageFactor	
+008A6268	0	RwObjectNameIdAssocation[NUM_PED_NAME_ID_ASSOC]	PedModelInfo::m_pPedIds	
+008A6308	0	tPedColNodeInfo[NUM_PED_COL_NODE_INFOS]	PedModelInfo::m_pColNodeInfos	
+008A6458	0	int8[NUM_COMPS_USAGE]	VehicleModelInfo::ms_compsToUse	
+008A645C	0	RwSurfaceProperties	VehicleModelInfo::gLightSurfProps	
+008A7740	0	RwObjectNameIdAssocation*[NUM_VEHICLE_MODEL_DESCS]	VehicleModelInfo::ms_vehicleDescs	use eVehicleType to access
+008A7770	0	int32[NUM_WHEELS]	VehicleModelInfo::ms_wheelFrameIDs	
+008A7780	4	float	VehicleModelInfo::fEnvMapDefaultCoeff	
+008A7784	4	float	VehicleModelInfo::fRearDoubleWheelOffsetFactor	
+008AA5A8	0	AnimAssocDefinition[NUM_ANIM_ASSOC_GROUPS]	AnimManager::ms_aAnimAssocDefinitions	std::array - see SurfaceInfos_c
+008AC158	1	int8	CutsceneMgr::ms_useCutsceneShadows	
+008AC15C	0	CAEAmbienceTrackManager	AEAmbienceTrackManager::AEAmbienceTrackManager	
+008AD670	0	sReverbEnvironment[NUM_AUDIO_ENVIRONMENTS]	AEAudioEnvironment::gAudioZoneToReverbEnvironmentMap	
+008AE538	28	std::array<int16, 14>	AECutsceneTrackManager::gBeatTrackLookup	
+008AE554	0	CAECutsceneTrackManager	AECutsceneTrackManager::AECutsceneTrackManager	
+008AE598	20	std::array<float, 5>	AEFireAudioEntity::gfFireFrequencyVariations	
+008C9040	0	notsa::mdarray<int32, RADIO_USER_TRACKS, 31>	AERadioTrackManager::s_MusicTracks	
+008C9610	0	notsa::mdarray<TrackRange, RADIO_USER_TRACKS, 31>	AERadioTrackManager::s_MusicIntros	
+008CA1B0	0	notsa::mdarray<TrackRange, RADIO_USER_TRACKS, 31>	AERadioTrackManager::s_MusicOutros	
+008CAD50	128	std::array<int32, 32>	AERadioTrackManager::s_TalkShowLengths	!< Length of each WCTR show [ms]
+008CB6F8	0	CAERadioTrackManager	AERadioTrackManager::AERadioTrackManager	
+008CC2C0	1	bool	AEWeatherAudioEntity::sbWindOffset	
+008CC2C4	4	float	AEWeatherAudioEntity::sfOldFreqLeft	
+008CC30C	4	float	AEWeatherAudioEntity::m_sfRainVolume	-100.0f
+008CC310	4	int32	AEWeatherAudioEntity::m_snLastRainDropSoundID	TODO: Use `eSoundID`
+008CC380	1	bool	Camera::gPlayerPedVisible	true
+008CC381	1	int8	Camera::gbCineyCamMessageDisplayed	2
+008CC384	4	int32	Camera::gCameraDirection	3
+008CC388	0	eCamMode	Camera::gCameraMode	-1
+008CC8D8	4	float	Cam::s_BestDistance	
+008CC8E0	672	float[28][6]	Camera::gCamColVars	
+008CCB80	1	uint8	Camera::gCurCamColVars	
+008CCB84	4	float	Camera::gCurDistForCam	
+008CCB9C	4	uint32	Cam::gLastFrameProcessedDWCineyCam	
+008CCBA4	4	uint32	Cam::s_DWCineyCamSceneEndTime	
+008CCC54	12	CVector	Cam::v3d_8CCC54	
+008CCD14	4	float	Cam::s_LastWheelieTime	
+008CD060	4	float	TimeCycle::gfLaRiotsLightMult	1.0f
+008CD4F4	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS	
+008CD4F8	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_VERTICAL	
+008CD4FC	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_MIAMI	
+008CD500	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_VEGAS	
+008CD504	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_TWOVERTICAL	
+008CD508	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_3	
+008CD50C	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_4	
+008CD510	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_5	
+008CD514	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHTS_GAY	
+008CD518	0	ModelIndex	ModelIndices::MI_SINGLESTREETLIGHTS1	
+008CD51C	0	ModelIndex	ModelIndices::MI_SINGLESTREETLIGHTS2	
+008CD520	0	ModelIndex	ModelIndices::MI_SINGLESTREETLIGHTS3	
+008CD524	0	ModelIndex	ModelIndices::MI_DOUBLESTREETLIGHTS	
+008CD528	0	ModelIndex	ModelIndices::MI_STREETLAMP1	
+008CD52C	0	ModelIndex	ModelIndices::MI_STREETLAMP2	
+008CD530	0	ModelIndex	ModelIndices::MODELID_CRANE_1	
+008CD534	0	ModelIndex	ModelIndices::MODELID_CRANE_2	
+008CD538	0	ModelIndex	ModelIndices::MODELID_CRANE_3	
+008CD53C	0	ModelIndex	ModelIndices::MODELID_CRANE_4	
+008CD540	0	ModelIndex	ModelIndices::MODELID_CRANE_5	
+008CD544	0	ModelIndex	ModelIndices::MODELID_CRANE_6	
+008CD548	0	ModelIndex	ModelIndices::MI_PARKINGMETER	
+008CD54C	0	ModelIndex	ModelIndices::MI_PARKINGMETER2	
+008CD550	0	ModelIndex	ModelIndices::MI_MALLFAN	
+008CD554	0	ModelIndex	ModelIndices::MI_HOTELFAN_NIGHT	
+008CD558	0	ModelIndex	ModelIndices::MI_HOTELFAN_DAY	
+008CD55C	0	ModelIndex	ModelIndices::MI_HOTROOMFAN	
+008CD560	0	ModelIndex	ModelIndices::MI_PHONEBOOTH1	
+008CD564	0	ModelIndex	ModelIndices::MI_WASTEBIN	
+008CD568	0	ModelIndex	ModelIndices::MI_BIN	
+008CD56C	0	ModelIndex	ModelIndices::MI_POSTBOX1	
+008CD570	0	ModelIndex	ModelIndices::MI_NEWSSTAND	
+008CD574	0	ModelIndex	ModelIndices::MI_TRAFFICCONE	
+008CD578	0	ModelIndex	ModelIndices::MI_DUMP1	
+008CD57C	0	ModelIndex	ModelIndices::MI_ROADWORKBARRIER1	
+008CD580	0	ModelIndex	ModelIndices::MI_ROADBLOCKFUCKEDCAR1	
+008CD584	0	ModelIndex	ModelIndices::MI_ROADBLOCKFUCKEDCAR2	
+008CD588	0	ModelIndex	ModelIndices::MI_BUSSIGN1	
+008CD58C	0	ModelIndex	ModelIndices::MI_NOPARKINGSIGN1	
+008CD590	0	ModelIndex	ModelIndices::MI_PHONESIGN	
+008CD594	0	ModelIndex	ModelIndices::MI_FIRE_HYDRANT	
+008CD598	0	ModelIndex	ModelIndices::MI_COLLECTABLE1	
+008CD59C	0	ModelIndex	ModelIndices::MI_MONEY	
+008CD5A0	0	ModelIndex	ModelIndices::MI_CARMINE	
+008CD5A4	0	ModelIndex	ModelIndices::MI_NAUTICALMINE	
+008CD5A8	0	ModelIndex	ModelIndices::MI_TELLY	
+008CD5AC	0	ModelIndex	ModelIndices::MI_BRIEFCASE	
+008CD5B0	0	ModelIndex	ModelIndices::MI_GLASS1	
+008CD5B4	0	ModelIndex	ModelIndices::MI_GLASS8	
+008CD5B8	0	ModelIndex	ModelIndices::MI_EXPLODINGBARREL	
+008CD5BC	0	ModelIndex	ModelIndices::MI_PICKUP_ADRENALINE	
+008CD5C0	0	ModelIndex	ModelIndices::MI_PICKUP_BODYARMOUR	
+008CD5C4	0	ModelIndex	ModelIndices::MI_PICKUP_INFO	
+008CD5C8	0	ModelIndex	ModelIndices::MI_PICKUP_HEALTH	
+008CD5CC	0	ModelIndex	ModelIndices::MI_PICKUP_BONUS	
+008CD5D0	0	ModelIndex	ModelIndices::MI_PICKUP_BRIBE	
+008CD5D4	0	ModelIndex	ModelIndices::MI_PICKUP_KILLFRENZY	
+008CD5D8	0	ModelIndex	ModelIndices::MI_PICKUP_CAMERA	
+008CD5DC	0	ModelIndex	ModelIndices::MI_PICKUP_PARACHUTE	
+008CD5E0	0	ModelIndex	ModelIndices::MI_PICKUP_REVENUE	
+008CD5E4	0	ModelIndex	ModelIndices::MI_PICKUP_SAVEGAME	
+008CD5E8	0	ModelIndex	ModelIndices::MI_PICKUP_PROPERTY	
+008CD5EC	0	ModelIndex	ModelIndices::MI_PICKUP_PROPERTY_FORSALE	
+008CD5F0	0	ModelIndex	ModelIndices::MI_PICKUP_CLOTHES	
+008CD5F4	0	ModelIndex	ModelIndices::MI_PICKUP_2P_KILLFRENZY	
+008CD5F8	0	ModelIndex	ModelIndices::MI_PICKUP_2P_COOP	
+008CD5FC	0	ModelIndex	ModelIndices::MI_BOLLARDLIGHT	
+008CD600	0	ModelIndex	ModelIndices::MI_FENCE	
+008CD604	0	ModelIndex	ModelIndices::MI_FENCE2	
+008CD608	0	ModelIndex	ModelIndices::MI_BUOY	
+008CD60C	0	ModelIndex	ModelIndices::MI_PARKTABLE	
+008CD610	0	ModelIndex	ModelIndices::MI_LAMPPOST1	
+008CD614	0	ModelIndex	ModelIndices::MI_MLAMPPOST	
+008CD618	0	ModelIndex	ModelIndices::MI_BARRIER1	
+008CD61C	0	ModelIndex	ModelIndices::MI_LITTLEHA_POLICE	
+008CD620	0	ModelIndex	ModelIndices::MI_TELPOLE02	
+008CD624	0	ModelIndex	ModelIndices::MI_TRAFFICLIGHT01	
+008CD628	0	ModelIndex	ModelIndices::MI_PARKBENCH	
+008CD62C	0	ModelIndex	ModelIndices::MI_LIGHTBEAM	
+008CD630	0	ModelIndex	ModelIndices::MI_AIRPORTRADAR	
+008CD634	0	ModelIndex	ModelIndices::MI_RCBOMB	
+008CD638	0	ModelIndex	ModelIndices::MI_BEACHBALL	
+008CD63C	0	ModelIndex	ModelIndices::MI_SANDCASTLE1	
+008CD640	0	ModelIndex	ModelIndices::MI_SANDCASTLE2	
+008CD644	0	ModelIndex	ModelIndices::MI_JELLYFISH	
+008CD648	0	ModelIndex	ModelIndices::MI_JELLYFISH01	
+008CD64C	0	ModelIndex	ModelIndices::MI_FISH1SINGLE	
+008CD650	0	ModelIndex	ModelIndices::MI_FISH1S	
+008CD654	0	ModelIndex	ModelIndices::MI_FISH2SINGLE	
+008CD658	0	ModelIndex	ModelIndices::MI_FISH2S	
+008CD65C	0	ModelIndex	ModelIndices::MI_FISH3SINGLE	
+008CD660	0	ModelIndex	ModelIndices::MI_FISH3S	
+008CD664	0	ModelIndex	ModelIndices::MI_TURTLE	
+008CD668	0	ModelIndex	ModelIndices::MI_DOLPHIN	
+008CD66C	0	ModelIndex	ModelIndices::MI_SHARK	
+008CD670	0	ModelIndex	ModelIndices::MI_SUBMARINE	
+008CD674	0	ModelIndex	ModelIndices::MI_ESCALATORSTEP	
+008CD678	0	ModelIndex	ModelIndices::MI_ESCALATORSTEP8	
+008CD67C	0	ModelIndex	ModelIndices::MI_LOUNGE_WOOD_UP	
+008CD680	0	ModelIndex	ModelIndices::MI_LOUNGE_TOWEL_UP	
+008CD684	0	ModelIndex	ModelIndices::MI_LOUNGE_WOOD_DN	
+008CD688	0	ModelIndex	ModelIndices::MI_LOTION	
+008CD68C	0	ModelIndex	ModelIndices::MI_BEACHTOWEL01	
+008CD690	0	ModelIndex	ModelIndices::MI_BEACHTOWEL02	
+008CD694	0	ModelIndex	ModelIndices::MI_BEACHTOWEL03	
+008CD698	0	ModelIndex	ModelIndices::MI_BEACHTOWEL04	
+008CD69C	0	ModelIndex	ModelIndices::MI_BLIMP_NIGHT	
+008CD6A0	0	ModelIndex	ModelIndices::MI_BLIMP_DAY	
+008CD6A4	0	ModelIndex	ModelIndices::MI_YT_MAIN_BODY	
+008CD6A8	0	ModelIndex	ModelIndices::MI_YT_MAIN_BODY2	
+008CD6AC	0	ModelIndex	ModelIndices::MI_SAMSITE	
+008CD6B0	0	ModelIndex	ModelIndices::MI_SAMSITE2	
+008CD6B4	0	ModelIndex	ModelIndices::MI_TRAINCROSSING	
+008CD6B8	0	ModelIndex	ModelIndices::MI_TRAINCROSSING1	
+008CD6BC	0	ModelIndex	ModelIndices::MI_MAGNOCRANE	
+008CD6C0	0	ModelIndex	ModelIndices::MI_CRANETROLLEY	
+008CD6C4	0	ModelIndex	ModelIndices::MI_QUARRYCRANE_ARM	
+008CD6C8	0	ModelIndex	ModelIndices::MI_OBJECTFORMAGNOCRANE1	
+008CD6CC	0	ModelIndex	ModelIndices::MI_OBJECTFORMAGNOCRANE2	
+008CD6D0	0	ModelIndex	ModelIndices::MI_OBJECTFORMAGNOCRANE3	
+008CD6D4	0	ModelIndex	ModelIndices::MI_OBJECTFORMAGNOCRANE4	
+008CD6D8	0	ModelIndex	ModelIndices::MI_OBJECTFORMAGNOCRANE5	
+008CD6DC	0	ModelIndex	ModelIndices::MI_OBJECTFORBUILDINGSITECRANE1	
+008CD6E0	0	ModelIndex	ModelIndices::MI_MAGNOCRANE_HOOK	
+008CD6E4	0	ModelIndex	ModelIndices::MI_HARVESTERBODYPART1	
+008CD6E8	0	ModelIndex	ModelIndices::MI_HARVESTERBODYPART2	
+008CD6EC	0	ModelIndex	ModelIndices::MI_HARVESTERBODYPART3	
+008CD6F0	0	ModelIndex	ModelIndices::MI_HARVESTERBODYPART4	
+008CD6F4	0	ModelIndex	ModelIndices::MI_GRASSHOUSE	
+008CD6F8	0	ModelIndex	ModelIndices::MI_GRASSPLANT	
+008CD6FC	0	ModelIndex	ModelIndices::MI_CRANE_HARNESS	
+008CD700	0	ModelIndex	ModelIndices::MI_CRANE_MAGNET	
+008CD704	0	ModelIndex	ModelIndices::MI_QUARY_ROCK1	
+008CD708	0	ModelIndex	ModelIndices::MI_QUARY_ROCK2	
+008CD70C	0	ModelIndex	ModelIndices::MI_QUARY_ROCK3	
+008CD710	0	ModelIndex	ModelIndices::MI_ATM	
+008CD714	0	ModelIndex	ModelIndices::MI_DEAD_TIED_COP	
+008CD718	0	ModelIndex	ModelIndices::MI_WINDSOCK	
+008CD71C	0	ModelIndex	ModelIndices::MI_WRECKING_BALL	
+008CD720	0	ModelIndex	ModelIndices::MI_FREEFALL_BOMB	
+008CD724	0	ModelIndex	ModelIndices::MI_WONG_DISH	
+008CD728	0	ModelIndex	ModelIndices::MI_GANG_DRINK	
+008CD72C	0	ModelIndex	ModelIndices::MI_GANG_SMOKE	
+008CD730	0	ModelIndex	ModelIndices::MI_RHYMESBOOK	
+008CD734	0	ModelIndex	ModelIndices::MI_KMB_ROCK	
+008CD738	0	ModelIndex	ModelIndices::MI_KMB_PLANK	
+008CD73C	0	ModelIndex	ModelIndices::MI_KMB_BOMB	
+008CD740	0	ModelIndex	ModelIndices::MI_MINI_MAGNET	
+008CD744	0	ModelIndex	ModelIndices::MI_HANGING_CARCASS	
+008CD748	0	ModelIndex	ModelIndices::MI_IMY_SHASH_WALL	
+008CD74C	0	ModelIndex	ModelIndices::MI_PARACHUTE_BACKPACK	
+008CD750	0	ModelIndex	ModelIndices::MI_OYSTER	
+008CD754	0	ModelIndex	ModelIndices::MI_HORSESHOE	
+008CD758	0	ModelIndex	ModelIndices::MI_OFFROAD_WHEEL	
+008CD75C	0	ModelIndex	ModelIndices::MI_FLARE	
+008CD760	0	ModelIndex	ModelIndices::MI_NITRO_BOTTLE_SMALL	
+008CD764	0	ModelIndex	ModelIndices::MI_NITRO_BOTTLE_LARGE	
+008CD768	0	ModelIndex	ModelIndices::MI_NITRO_BOTTLE_DOUBLE	
+008CD76C	0	ModelIndex	ModelIndices::MI_HYDRAULICS	
+008CD770	0	ModelIndex	ModelIndices::MI_STEREO_UPGRADE	
+008CD774	0	ModelIndex	ModelIndices::MI_BASKETBALL	
+008CD778	0	ModelIndex	ModelIndices::MI_POOL_CUE_BALL	
+008CD77C	0	ModelIndex	ModelIndices::MI_PUNCHBAG	
+008CD780	0	ModelIndex	ModelIndices::MI_IMY_GRAY_CRATE	
+008CD782	1	bool	Pad::byte_8CD782	true by default, left here for documentation purposes, as it's used in multiple 
+008CD784	4	float	Physical::HIGHSPEED_ELASTICITY_MULT_COPCAR	
+008CD788	4	float	Physical::PHYSICAL_SHIFT_SPEED_DAMP	
+008CD78C	4	float	Physical::SOFTCOL_DEPTH_MIN	
+008CD790	4	float	Physical::SOFTCOL_DEPTH_MULT	
+008CD794	4	float	Physical::SOFTCOL_SPEED_MULT	
+008CD798	4	float	Physical::SOFTCOL_SPEED_MULT2	
+008CD79C	4	float	Physical::SOFTCOL_CARLINE_SPEED_MULT	
+008CD7A0	4	float	Physical::DAMPING_LIMIT_IN_FRAME	
+008CD7A4	4	float	Physical::DAMPING_LIMIT_OF_SPRING_FORCE	
+008CD7B8	4	float	Physical::TEST_ADD_AMBIENT_LIGHT_FRAC	
+008CD800	4	float	Renderer::ms_lodDistScale	default 1.2
+008CD804	4	float	Renderer::ms_lowLodDistScale	default 1.0
+008CDE56	1	bool	Stats::bShowUpdateStats	
+008CDEE0	4	int	TimeCycle::TunnelWeather	9 = WEATHER_FOGGY_SF, unchanged
+008CDEE4	0	eWantedLevel	Wanted::MaximumWantedLevel	6
+008CDEE8	4	uint32	Wanted::MaximumChaosLevel	9200; nMaximumWantedLevel
+008CDEF4	12	CVector	World::SnookerTableMax	
+008CDF00	12	CVector	World::SnookerTableMin	
+008CDF14	4	float	IniFile::PedNumberMultiplier	
+008CDF18	4	float	IniFile::CarNumberMultiplier	
+008CDFF0	4	int32	MenuManager::s_PrevScreen	
+008CDFF4	4	float	MenuManager_Pages::scrollPos	-120.0f
+008CDFF8	1	int8	MenuManager_Pages::prevScreenItem	15
+008CDFF9	1	bool	MenuManager_Pages::drawArrows	true
+008CDFFA	1	bool	MenuManager_Draw::updateScanningTime	true
+008CDFFC	4	int32	MenuManager_Draw::progressDir	-1
+008CE000	4	int32	MenuManager_Draw::progressPos	DEFAULT_SCREEN_WIDTH / 2
+008CE005	1	int8	MenuManager_Input::oldOption	-99
+008D0920	0	CRect	Radar::m_radarRect	{ 1000000.0f, -1000000.0f, -1000000.0f, 1000000.0f }
+008D0930	1	bool	Radar::mapYouAreHereDisplay	
+008D0934	4	float	Hud::m_fHelpMessageBoxWidth	default 200.0
+008D0938	4	float	Hud::PagerXOffset	150.0f
+008D093C	0	eDisplayedSplash	LoadingScreen::m_currDisplayedSplash	
+008D0940	4	int32	LoadingScreen::m_numChunksLoaded	-1
+008D0944	4	int32	LoadingScreen::m_chunkBarAppeared	-1
+008D0948	4	int32	Interior_c::shelfInfoCounter	
+008D0A04	4	float	BreakObject_c::ambientBlue	32.0f
+008D0A08	4	float	BreakObject_c::ambientGreen	32.0f
+008D0A0C	4	float	BreakObject_c::ambientRed	32.0f
+008D0A10	4	float	BreakObject_c::velocityScaling	0.8f
+008D0A14	4	float	BreakObject_c::timestepScaling	0.05f
+008D0A18	4	float	BreakObject_c::dotMultiplier	0.85f
+008D0A20	4	float	Object::fDistToNearestTree	
+008D0A24	1	bool	Object::bAircraftCarrierSamSiteDisabled	
+008D0AA4	1	bool	ClothesBuilder::ms_ratiosHaveChanged	
+008D0AA5	1	bool	ClothesBuilder::ms_geometryHasChanged	
+008D0AA6	1	bool	ClothesBuilder::ms_textureHasChanged	
+008D0F68	0	char*[NUM_CUTSCENE_VEHS]	CutsceneObject::ms_sCutsceneVehNames	
+008D12BC	4	uint32	CustomBuildingDNPipeline::ms_extraVertColourPluginOffset	-1
+008D12C0	4	float	CustomBuildingDNPipeline::m_fDNBalanceParam	1.0f
+008D12C4	4	int32	CustomCarEnvMapPipeline::ms_envMapPluginOffset	-1
+008D12C8	4	int32	CustomCarEnvMapPipeline::ms_envMapAtmPluginOffset	-1
+008D12CC	4	int32	CustomCarEnvMapPipeline::ms_specularMapPluginOffset	-1
+008D12D0	4	float	CarFXRenderer::gSpecIntensity	1.0f
+008D132C	4	float	GrassRenderer::m_farDist	10.0f
+008D1330	2	uint16	GrassRenderer::g_GrassCurrentScanCode	-1
+008D22B0	4	float	PedGeometryAnalyser::ms_fPedNominalRadius	Also changed temporarily by `CTaskComplexWalkRoundCar::ComputeRouteRoundBigCar`
+008D22E4	0	LimbMovementInfo	PedIK::ms_torsoInfo	
+008D2354	1	bool	PedIK::bRotateWithNeck	
+008D2380	4	float	PedIntelligence::LIGHT_AI_LEVEL_MAX	0.3f
+008D2384	4	float	PedIntelligence::flt_8D2384	30.0f
+008D2388	4	float	PedIntelligence::flt_8D2388	50.0f
+008D2398	4	float	PedIntelligence::STEALTH_KILL_RANGE	2.5f
+008D243C	4	float	PlayerPed::PLAYER_MAX_TARGET_VIEW_ANGLE	140.0f
+008D2530	4	float	Population::PedDensityMultiplier	
+008D2534	4	int32	Population::m_AllRandomPedsThisType	
+008D2538	4	uint32	Population::MaxNumberOfPedsInUse	
+008D253C	4	uint32	Population::NumberOfPedsInUseInterior	
+008D2540	0	tPedGroupTranslationData[POPCYCLE_TOTAL_GROUPS]	Population::m_TranslationArray	
+008D26D0	0	std::array<BoneInfo_t, MAX_BONE_NUM>	BoneNodeManager::ms_boneInfos	
+008D2BD0	1	bool	BoneNode::s_TestSkipClampDefault	true
+008D2BD1	1	bool	BoneNode::s_TestSkipClampCurrent	true
+008D2BD4	4	uint32	Draw::FadeOutTime	
+008D2BE0	4	uint32	GenericGameStorage::ms_WorkBufferSize	
+008D2C00	256	std::array<uint8, 256>	platform::KeysNormal	
+008D2D00	256	std::array<uint8, 256>	platform::KeysShifted	
+008D2E30	4	int32	preset_view::CurrentPresetView	-1
+008D2E34	0	RwBool	VideoMode::DefaultVM	
+008D2E38	4	uint32	TaskComplexPlayHandSignalAnim::ms_animBlock	
+008D2E98	4	int32	TaskSequences::ms_iActiveSequence	
+008D2ED0	4	float	TaskSimpleCarGetIn::flt_8D2ED0	0.001f
+008D2ED4	4	float	TaskSimpleCarGetIn::flt_8D2ED4	30.f
+008D2EF4	4	uint32	TaskSimpleFall::m_nMaxPlayerDownTime	
+008D2EF8	4	uint32	TaskSimpleInAir::ms_nMaxSlowFallFrames	10
+008D2EFC	4	float	TaskSimpleInAir::ms_fSlowFallThreshold	-0.05f
+008D2F10	4	float	TaskComplexFallToDeath::ms_NoRailingVerticalForce	4.5f
+008D2F14	4	float	TaskComplexFallToDeath::ms_OverRailingVerticalForce	9.0f
+008D2F18	4	float	TaskComplexFallToDeath::ms_LateralForceMagnitude	6.0f
+008D2FE8	1	bool	TaskSimplePlayerOnFoot::gbUnknown_8D2FE8	default value true; also always true
+008D2FEC	4	int32	TaskSimplePlayerOnFoot::gLastRandomNumberForIdleAnimationID	
+008D2FF0	4	float	TaskSimplePlayerOnFoot::gDuckAnimBlendData	4.0f
+008D2FF8	4	int32	TaskComplexGoPickUpEntity::MAX_GOTO_TIME	
+008D2FFC	4	int32	TaskComplexGoPickUpEntity::MAX_PICKUP_TIME	
+008D32C8	4	float	Buoyancy::fPointVolMultiplier	
+008D32CC	36	float[3][3]	Buoyancy::afBoatVolumeDistribution	3x3 array of buoyancy modifiers for other boats
+008D32F0	36	float[3][3]	Buoyancy::afBoatVolumeDistributionCat	Catamaran volume distribution, unused in game, as there is no matching vehicle (
+008D3314	36	float[3][3]	Buoyancy::afBoatVolumeDistributionSail	3x3 array of buoyancy modifiers for sailboats
+008D3338	36	float[3][3]	Buoyancy::afBoatVolumeDistributionDinghy	3x3 array of buoyancy modifiers for small boats
+008D335C	36	float[3][3]	Buoyancy::afBoatVolumeDistributionSpeed	3x3 array of buoyancy modifiers for speedboats
+008D338C	1	bool	Heli::bPoliceHelisAllowed	1
+008D3394	12	CVector	Automobile::vecHunterGunPos	{ 0.0f, 4.8f, -1.3f }
+008D33A8	4	float	MonsterTruck::DUMPER_COL_ANGLEMULT	0.0002f
+008D33AC	4	float	MonsterTruck::fWheelExtensionRate	
+008D33BC	1	bool	Plane::GenPlane_Active	
+008D33C0	4	float	Plane::ANDROM_COL_ANGLE_MULT	
+008D33C4	2	uint16	Plane::HARRIER_NOZZLE_ROTATE_LIMIT	
+008D33C8	2	uint16	Plane::HARRIER_NOZZLE_SWITCH_LIMIT	
+008D33CC	4	float	Plane::PLANE_MIN_PROP_SPEED	
+008D33D0	4	float	Plane::PLANE_STD_PROP_SPEED	
+008D33D4	4	float	Plane::PLANE_MAX_PROP_SPEED	
+008D33D8	4	float	Plane::PLANE_ROC_PROP_SPEED	
+008D33DC	4	float	Plane::HARRIER_NOZZLE_ROTATERATE	25.0f
+008D33E0	4	float	Plane::PLANE_DAMAGE_WAVE_COUNTER_VAR	0.75f
+008D33E4	4	float	Plane::PLANE_DAMAGE_THRESHHOLD	500.0f
+008D33E8	4	float	Plane::PLANE_DAMAGE_SCALE_MASS	10000.0f
+008D33EC	4	float	Plane::PLANE_DAMAGE_DESTROY_THRESHHOLD	5000.0f
+008D33F0	12	CVector	Plane::vecRCBaronGunPos	<0.0f, 0.45f, 0.0f>
+008D3450	1	bool	QuadBike::bDoQuadDamping	true
+008D3454	4	float	QuadBike::QUAD_HBSTEER_ANIM_MULT	-0.4f
+008D3458	12	CVector	QuadBike::vecQuadResistance	{ 0.995f, 0.995f, 1.0f }
+008D3498	4	float	Vehicle::WHEELSPIN_TARGET_RATE	
+008D349C	4	float	Vehicle::WHEELSPIN_INAIR_TARGET_RATE	
+008D34A0	4	float	Vehicle::WHEELSPIN_RISE_RATE	
+008D34A4	4	float	Vehicle::WHEELSPIN_FALL_RATE	
+008D34A8	4	float	Vehicle::m_fAirResistanceMult	
+008D34AC	4	float	Vehicle::ms_fRailTrackResistance	
+008D34B0	4	float	Vehicle::ms_fRailTrackResistanceDefault	
+008D34B4	4	float	Vehicle::fBurstTyreMod	0.13f
+008D34B8	4	float	Vehicle::fBurstSpeedMax	0.3f
+008D34BC	4	float	Vehicle::CAR_NOS_EXTRA_SKID_LOSS	0.9f
+008D34C0	4	float	Vehicle::WS_TRAC_FRAC_LIMIT	0.3f
+008D34C4	4	float	Vehicle::WS_ALREADY_SPINNING_LOSS	0.2f
+008D34C8	4	float	Vehicle::fBurstBikeTyreMod	0.05f
+008D34CC	4	float	Vehicle::fBurstBikeSpeedMax	0.12f
+008D34D0	4	float	Vehicle::fTweakBikeWheelTurnForce	2.0f
+008D34D4	4	float	Vehicle::AUTOGYRO_ROTORSPIN_MULT	0.006f
+008D34D8	4	float	Vehicle::AUTOGYRO_ROTORSPIN_MULTLIMIT	0.25f
+008D34DC	4	float	Vehicle::AUTOGYRO_ROTORSPIN_DAMP	0.997f
+008D34E0	4	float	Vehicle::AUTOGYRO_ROTORLIFT_MULT	4.5f
+008D34E4	4	float	Vehicle::AUTOGYRO_ROTORLIFT_FALLOFF	0.75f
+008D34E8	4	float	Vehicle::AUTOGYRO_ROTORTILT_ANGLE	0.25f
+008D34EC	4	float	Vehicle::ROTOR_SEMI_THICKNESS	0.05f
+008D3510	4	float	Vehicle::fDamagePosSpeedShift	0.4f
+008D35B4	4	float	Vehicle::DIFF_LIMIT	0.8f
+008D35B8	4	float	Vehicle::DIFF_SPRING_MULT_X	0.05f
+008D35BC	4	float	Vehicle::DIFF_SPRING_MULT_Y	0.05f
+008D35C0	4	float	Vehicle::DIFF_SPRING_MULT_Z	0.1f
+008D35C4	4	float	Vehicle::DIFF_SPRING_COMPRESS_MULT	2.0f
+008D35D4	168	std::array<CVector, 14>	Vehicle::VehicleGunOffset	maybe [12]
+008D3698	0	tWaterCreatureInfo[NUM_WATER_CREATURE_INFOS]	WaterCreatureManager_c::ms_waterCreatureInfos	Access using GetCreatureInfo()
+008D37D0	4	int32	WaterLevel::DETAILEDWATERDIST	Default: 48
+008D37D4	1	bool	WaterLevel::m_bWaterFog	
+008D37D5	1	bool	WaterLevel::m_bWaterFogScript	
+008D37E0	4	int32	WaterLevel::m_WaterFogDensity	
+008D37E4	4	float	WaterLevel::m_fWaterFogHeight	
+008D37F4	1	bool	WaterLevel::bSplitBigPolys	Default: true
+008D3808	8	std::array<uint32, 2>	WaterLevel::WaterLayerAlpha	
+008D38C8	32	std::array<float, 8>	WaterLevel::faWaveMultipliersX	
+008D38E8	32	std::array<float, 8>	WaterLevel::faWaveMultipliersY	
+008D390C	16	std::array<float, 4>	WaterLevel::ms_WakePointAlphaMults	
+008D394C	4	float	Boat::fRangeMult	0.6f
+008D3954	4	float	BouncingPanel::BOUNCE_SPRING_DAMP_MULT	0.95
+008D3958	4	float	BouncingPanel::BOUNCE_SPRING_RETURN_MULT	0.1
+008D395C	4	float	BouncingPanel::BOUNCE_VEL_CHANGE_LIMIT	0.1
+008D3960	4	float	BouncingPanel::BOUNCE_HANGING_DAMP_MULT	0.98
+008D3964	4	float	BouncingPanel::BOUNCE_HANGING_RETURN_MULT	0.02
+008D3978	2940	char[210][14]	cHandlingDataMgr::VehicleNames	
+008D4948	4	int32	2dEffect::ms_nTxdSlot	
+008D4B5C	4	float	Coronas::LightsMult	1.0f
+008D4B60	4	uint32	Coronas::MoonSize	3
+008D5038	4	float	Draw::ms_fFOV	45.0
+008D5094	2	std::array<char, 2>	PostEffects::m_GrainStrength	
+008D50A4	4	float	PostEffects::m_VisionFXDayNightBalance	1.0f
+008D50A8	4	int32	PostEffects::m_NightVisionGrainStrength	48
+008D50AC	4	CRGBA	PostEffects::m_NightVisionMainCol	{ 255, 0, 130, 0};
+008D50B0	4	float	PostEffects::m_NightVisionSwitchOnFXTime	50.0f
+008D50B4	4	int32	PostEffects::m_InfraredVisionGrainStrength	64
+008D50B8	4	float	PostEffects::m_fInfraredVisionFilterRadius	0.003f
+008D50BC	16	RwRGBAReal	PostEffects::m_fInfraredVisionHeatObjectCol	{ 1.0f, 0.0f, 0.0f, 1.0f }
+008D50CC	4	CRGBA	PostEffects::m_InfraredVisionCol	{ FF, 3C, 28, 6E }
+008D50D0	4	CRGBA	PostEffects::m_InfraredVisionMainCol	{ FF, C8, 00, 64 }
+008D50D4	4	int32	PostEffects::m_HeatHazeFXHourOfDayStart	10
+008D50D8	4	int32	PostEffects::m_HeatHazeFXHourOfDayEnd	19
+008D50DC	4	float	PostEffects::m_fHeatHazeFXFadeSpeed	0.05f
+008D50E0	4	float	PostEffects::m_fHeatHazeFXInsideBuildingFadeSpeed	0.5f
+008D50E4	4	int32	PostEffects::m_HeatHazeFXTypeLast	-1
+008D50E8	4	int32	PostEffects::m_HeatHazeFXIntensity	150
+008D50EC	4	int32	PostEffects::m_HeatHazeFXSpeedMin	6
+008D50F0	4	int32	PostEffects::m_HeatHazeFXSpeedMax	10
+008D50F4	4	int32	PostEffects::m_DarknessFilterAlphaDefault	170
+008D50F8	4	int32	PostEffects::m_DarknessFilterRadiosityIntensityLimit	45
+008D50FC	4	CRGBA	PostEffects::m_CCTVCol	{ 64, 0, 0, 0 }
+008D5100	1	bool	PostEffects::m_SpeedFX	true;
+008D5104	4	int32	PostEffects::m_SpeedFXAlpha	36
+008D5108	1	bool	PostEffects::m_SpeedFXUserFlag	always true;
+008D5109	1	bool	PostEffects::m_SpeedFXUserFlagCurrentFrame	true
+008D510A	1	bool	PostEffects::m_RadiosityLinearFilter	true;
+008D510B	1	bool	PostEffects::m_RadiosityStripCopyMode	true;
+008D510C	4	uint32	PostEffects::m_RadiosityFilterPasses	2
+008D5110	4	uint32	PostEffects::m_RadiosityRenderPasses	1
+008D5114	4	int32	PostEffects::m_RadiosityIntensityLimit	220
+008D5118	4	int32	PostEffects::m_RadiosityIntensity	35
+008D511C	4	int32	PostEffects::m_RadiosityFilterUCorrection	2;
+008D5120	4	int32	PostEffects::m_RadiosityFilterVCorrection	2;
+008D512C	4	float	PostEffects::m_WaterStrength	64
+008D5130	4	float	PostEffects::m_XOffset	4.0f
+008D5134	4	float	PostEffects::m_YOffset	24.0f
+008D5138	4	float	PostEffects::m_WaterSpeed	0.0015f
+008D513C	4	float	PostEffects::m_WaterFreq	0.04f
+008D5140	4	CRGBA	PostEffects::m_WaterCol	{ 64, 64, 64, 64 }
+008D5144	1	bool	PostEffects::m_bWaterDepthDarkness	true;
+008D5148	4	float	PostEffects::m_WaterFullDarknessDepth	90.0f
+008D514C	4	float	PostEffects::m_fWaterFXStartUnderWaterness	0.535f;
+008D5150	4	float	PostEffects::m_colourLeftUOffset	8
+008D5154	4	float	PostEffects::m_colourRightUOffset	8
+008D5158	4	float	PostEffects::m_colourTopVOffset	8
+008D515C	4	float	PostEffects::m_colourBottomVOffset	8
+008D5160	4	float	PostEffects::m_Colour1Multiplier	1.0f;
+008D5164	4	float	PostEffects::m_Colour2Multiplier	1.0f;
+008D5168	4	float	PostEffects::SCREEN_EXTRA_MULT_CHANGE_RATE	0.0005f;
+008D516C	4	float	PostEffects::SCREEN_EXTRA_MULT_BASE_CAP	0.35f;
+008D5170	4	float	PostEffects::SCREEN_EXTRA_MULT_BASE_MULT	1.0f;
+008D5174	0	std::array<RwImVertexIndex, 12>	PostEffects::cc_indices	{ 0, 1, 2, 0, 2, 3, 0, 1, 2, 0, 2, 3 };
+008D518C	1	bool	PostEffects::m_bColorEnable	true;
+008D5204	4	int32	PostEffects::m_DarknessFilterAlpha	170
+008D5244	12	CVector	StencilShadows::s_SunPosNrm	CVector(1.0, 1.0, -2.0)
+008D5388	4	float	Clouds::m_fVolumetricCloudDensity	
+008D538C	1	int8	Clouds::m_bVolumetricCloudHeightSwitch	
+008D5390	4	float	Clouds::m_fVolumetricCloudWindMoveFactor	
+008D5798	4	float	Clouds::CurrentFogIntensity	
+008D5CD8	96	CVector2D[4][3]	Glass::PanePolyPositions	
+008D5D68	2	int16	Occlusion::FarAwayList	
+008D5D6C	2	int16	Occlusion::NearbyList	
+008D5D70	2	int16	Occlusion::ListWalkThroughFA	
+008D5D74	2	int16	Occlusion::PreviousListWalkThroughFA	
+008D5D8B	1	uint8	3dMarkers::m_colDiamond	default 255
+008D5E44	1	uint8	3dMarker::s_SavedAlpha	
+008D5EAC	4	int32	Weather::StreamAfterRainTimer	
+008D6078	4	int32	Weather::HeatHazeFXLastMinute	
+008D6080	0	RwInt32	PipelinePlugin::gPipelinePluginOffset	
+008D6084	1	bool	D3DResourceSystem::ms_UseD3DResourceBuffering	
+008D608C	0	RwInt32	VisibilityPlugins::ms_atomicPluginOffset	-1
+008D6090	0	RwInt32	VisibilityPlugins::ms_framePluginOffset	-1
+008D6094	0	RwInt32	VisibilityPlugins::ms_clumpPluginOffset	-1
+008D60C0	16	RwRGBAReal	app_light::FullLight	{ 1.0f, 1.0f, 1.0f, 1.0f }
+008D60D0	8	std::array<uint8, 8>	app_light::IndicateR	
+008D60D8	8	std::array<uint8, 8>	app_light::IndicateG	
+008D60E0	8	std::array<uint8, 8>	app_light::IndicateB	
+008D610C	4	float	Weapon::ms_fExtinguisherAimAngle	default -0.34907 rad. (-pi/8)
+008D6144	0	std::array<bool, MAX_NUM_WEAPON_CROSSHAIRS>	WeaponEffects::s_IsCrossHairPulseGrowing	
+008D6218	0	RwBool	VideoMode::IsVMNotSelected	
+008D621C	1	bool	app::ForegroundApp	
+008D6220	0	RwInt32	VideoMode::GcurSelVM	VM = Video Mode
+008D6248	4	uint32	VideoMode::gCurrentGpu	
+008D628C	0	RwPluginRegistry	RenderWare::geometryTKList	
+008DED50	0	RtDictSchema	RenderWare::RpUVAnimDictSchema	
+008E2418	16	RwRGBAReal	RenderWare::AmbientSaturated	
+008E2428	0	D3DDEVTYPE	WindowedMode::_RwD3DAdapterType	
+008E2430	0	RwUInt32	WindowedMode::SelectedMultisamplingLevels	
+008E2438	0	RwUInt32	WindowedMode::SelectedMultisamplingLevelsNonMask	
+008E243C	0	RwUInt32	WindowedMode::FullScreenRefreshRateInHz	
+008E2440	0	RwUInt32	rwcore::_rwD3D9LastFVFUsed	
+008E2444	4	void*	rwcore::_rwD3D9LastVertexDeclarationUsed	
+008E2448	4	void*	rwcore::_rwD3D9LastVertexShaderUsed	
+008E244C	4	void*	rwcore::_rwD3D9LastPixelShaderUsed	
+008E2450	4	void*	rwcore::_rwD3D9LastIndexBufferUsed	
+008E2458	0	D3DMATRIX	WindowedMode::_RwD3D9D3D9ProjTransform	
+008E3EF8	4	int32	IplStore::ms_currentIPLAreaCode	
+008E3EFC	4	CEntity**	IplStore::ppCurrIplInstance	
+008E3F00	4	int32	IplStore::NumIplEntityIndexArrays	
+008E3F08	160	std::array<CEntity**, 40>	IplStore::IplEntityIndexArrays	Array of CEntity* array pointers
+008E3FA8	1	bool	IplStore::gbIplsNeededAtPosn	
+008E3FAC	4	IplTreeNode*	IplStore::ms_pQuadTree	
+008E3FB0	4	CIplPool*	IplStore::ms_pPool	
+008E3FD0	12	CVector	IplStore::gvecIplsNeededAtPosn	
+008E3FE0	4	uint32	CdStreamInfo::gStreamFileCreateFlags	
+008E3FE4	4	int32	CdStreamInfo::gStreamingInitialized	
+008E3FE8	4	int32	CdStreamInfo::gOverlappedIO	
+008E3FEC	0	Queue	CdStreamInfo::gStreamQueue	
+008E3FFC	4	CdStream*	CdStreamInfo::gCdStreams	
+008E4000	0	DWORD	CdStreamInfo::gStreamingThreadId	
+008E4004	0	HANDLE	CdStreamInfo::gStreamSemaphore	
+008E4008	0	HANDLE	CdStreamInfo::gStreamingThread	
+008E4010	0	HANDLE[MAX_CD_STREAM_HANDLES]	CdStreamInfo::gStreamFileHandles	
+008E4090	4	int32	CdStreamInfo::gStreamCount	
+008E4094	4	int32	CdStreamInfo::gOpenStreamCount	
+008E4098	0	char[MAX_CD_STREAM_HANDLES][MAX_CD_STREAM_IMAGE_NAME_SIZE]	CdStreamInfo::gCdImageNames	
+008E4898	4	uint32	CdStreamInfo::gLastCdStreamPosn	
+008E48A0	4	CLink<CEntity*>*	Streaming::ms_renderEntityLink	
+008E48AC	0	RwStream	Streaming::gRwStream	
+008E48D0	4	CDirectory*	Streaming::ms_pExtraObjectsDir	
+008E48D8	0	tStreamingFileDesc[TOTAL_IMG_ARCHIVES]	Streaming::ms_files	
+008E4A58	1	bool	Streaming::ms_bLoadingBigModel	
+008E4A60	0	std::array<tStreamingChannel, 2>	Streaming::ms_channel	
+008E4B90	4	int32	Streaming::ms_channelError	
+008E4B94	4	int32	Streaming::ms_oldSectorY	
+008E4B98	4	int32	Streaming::ms_oldSectorX	
+008E4B9C	1	bool	Streaming::m_bHarvesterModelsRequested	
+008E4B9D	1	bool	Streaming::m_bStreamHarvesterModelsThisFrame	
+008E4BA0	4	uint32	Streaming::ms_numPriorityRequests	
+008E4BA4	4	int32	Streaming::ms_lastCullZone	
+008E4BA8	2	uint16	Streaming::ms_loadedGangCars	
+008E4BAC	2	uint16	Streaming::ms_loadedGangs	
+008E4BB0	4	uint32	Streaming::ms_numPedsLoaded	
+008E4BB8	72	std::array<int32, 18>	Streaming::ms_NextPedToLoadFromGroup	
+008E4C00	0	std::array<eModelID, 8>	Streaming::ms_pedsLoaded	
+008E4C20	4	int32	Streaming::ms_currentZoneType	
+008E4C24	0	CLoadedCarGroup	Streaming::ms_vehiclesLoaded	
+008E4C54	4	CStreamingInfo*	Streaming::ms_pEndRequestedList	
+008E4C58	4	CStreamingInfo*	Streaming::ms_pStartRequestedList	
+008E4C5C	4	CStreamingInfo*	Streaming::ms_pEndLoadedList	
+008E4C60	4	CStreamingInfo*	Streaming::ms_startLoadedList	
+008E4C64	4	int32	Streaming::ms_lastImageRead	initialized but not used?
+008E4C8C	24	std::array<int32, 6>	Streaming::ms_imageOffsets	initialized but never used?
+008E4CA4	1	bool	Streaming::ms_bEnableRequestListPurge	
+008E4CA8	4	uint32	Streaming::ms_streamingBufferSize	
+008E4CAC	8	uint8*[2]	Streaming::ms_pStreamingBuffer	
+008E4CB4	4	uint32	Streaming::ms_memoryUsedBytes	
+008E4CB8	4	int32	Streaming::ms_numModelsRequested	
+008E4CC0	0	std::array<CStreamingInfo, 26316>	Streaming::ms_aInfoForModel	
+009654B0	1	bool	Streaming::ms_disableStreaming	
+009654B4	4	CStreamingInfo*	StreamingInfo::ms_pArrayBase	Just a pointer to `CStreaming::ms_aInfoForModel`
+009654B8	4	int32	Streaming::ms_bIsInitialised	
+009654BC	1	bool	Streaming::m_bBoatsNeeded	
+009654BD	1	bool	Streaming::ms_bLoadingScene	
+009654BE	1	bool	Streaming::m_bCopBikeLoaded	
+009654BF	1	bool	Streaming::m_bDisableCopBikes	
+009654C0	4	uint32	Streaming::ms_nTimePassedSinceLastCopBikeStreamedIn	
+009654C4	1	bool	Streaming::m_bModelStreamNotLoaded	
+009654CC	4	int32	Streaming::timeBeforeNextLoad	0
+009654D0	4	int32	Streaming::timeBeforeNextGangLoad	0
+009654D4	4	int32	Streaming::CurrentGangMemberToLoad	
+009654F0	0	CLinkList<CEntity*>	Streaming::ms_rwObjectInstances	
+00965524	4	int32	Streaming::s_LastRandomIndex	Default: 0
+00965528	4	int32	Streaming::lastCarModelStreamedIn	0
+0096552C	4	int32	Streaming::lastZonePopulationType	0
+00965530	4	int32	Streaming::framesBeforeStreamingNextNewCar	0
+00965534	4	int32	Streaming::currentChannel	0
+00965538	1	bool	Streaming::m_bLoadingAllRequestedModels	
+00965554	0	eAreaCodesS32	ColStore::ms_EntityAreaCode	
+00965558	1	bool	ColStore::ms_bCollisionNeeded	
+0096555C	4	ColTreeNode*	ColStore::ms_pQuadTree	
+00965560	4	CColPool*	ColStore::ms_pColPool	
+00965580	12	CVector	ColStore::ms_vecCollisionNeeded	
+00965590	4	int32	Collision::gnTop	
+00965594	4	int32	Collision::gnRight	
+00965598	4	int32	Collision::gnBottom	
+0096559C	4	int32	Collision::gnLeft	
+009655A0	40	std::array<CEntity*, 10>	Camera::gpMadeInvisibleEntities	
+009655C8	4	ColCache*	Collision::gpColCache2	
+009655CC	4	ColCache*	Collision::gpColCache	
+009655D0	4	uint32	Collision::ms_iProcessLineNumCrossings	
+009655D4	4	uint32	Collision::ms_collisionInMemory	
+009655D8	4	uint32	Collision::gColCacheNumEntries	
+009655DC	4	uint32	Camera::gNumEntitiesSetInvisible	
+009655E4	1	bool	Collision::gbTryDoubleSidedCollision	
+0096592C	0	CLinkList<CCollisionData*>	Collision::ms_colModelCache	
+009689D4	4	int32	Collision::gFramesSittingOnTimeOut	
+009689D8	4	CEntity*	Collision::gpLastSittingOnEntity	
+009689DC	0	RwInt32	CollisionPlugin::gCollisionPluginOffset	
+009689E0	4	CClumpModelInfo*	CollisionPlugin::ms_currentModel	
+00968A00	0	CColModel	TempColModels::ms_colModelBBox	
+00968A30	0	std::array<CColModel, MAX_NUM_CUTSCENE_COLMODELS>	TempColModels::ms_colModelCutObj	
+00968DF0	0	CColModel	TempColModels::ms_colModelPed1	
+00968E20	0	CColModel	TempColModels::ms_colModelPed2	
+00968E50	0	CColModel	TempColModels::ms_colModelDoor1	
+00968E80	0	CColModel	TempColModels::ms_colModelBumper1	
+00968EB0	0	CColModel	TempColModels::ms_colModelPanel1	
+00968EE0	0	CColModel	TempColModels::ms_colModelBonnet1	
+00968F10	0	CColModel	TempColModels::ms_colModelBoot1	
+00968F40	0	CColModel	TempColModels::ms_colModelWheel1	
+00968F70	0	CColModel	TempColModels::ms_colModelBodyPart1	
+00968FA0	0	CColModel	TempColModels::ms_colModelBodyPart2	
+00968FD0	0	CColModel	TempColModels::ms_colModelWeapon	
+00969070	1	bool	CarCtrl::bSequenceOtherWay	
+00969074	4	int32	CarCtrl::SequenceRandomOffset	
+00969078	4	int32	CarCtrl::SequenceElements	
+0096907C	8	std::array<uint32, 2>	CarCtrl::aCarsToKeepTime	
+00969084	8	CVehicle*[2]	CarCtrl::apCarsToKeep	
+00969094	4	int32	CarCtrl::NumRandomCars	
+00969098	4	uint32	CarCtrl::NumLawEnforcerCars	
+0096909C	4	int32	CarCtrl::NumMissionCars	
+009690A0	4	uint32	CarCtrl::NumParkedCars	
+009690A4	4	int32	CarCtrl::NumPermanentVehicles	
+009690A8	4	uint32	CarCtrl::NumAmbulancesOnDuty	
+009690AC	4	uint32	CarCtrl::NumFireTrucksOnDuty	
+009690B0	4	int32	CarCtrl::LastTimeAmbulanceCreated	
+009690B4	4	int32	CarCtrl::LastTimeFireTruckCreated	
+009690B8	4	int32	CarCtrl::LastTimeLawEnforcerCreated	
+009690BC	4	float	CarCtrl::TimeNextMadDriverChaseCreated	
+009690C0	1	int8	CarCtrl::CountDownToCarsAtStart	
+009690C1	1	bool	CarCtrl::bCarsGeneratedAroundCamera	
+009690CC	1	bool	CarCtrl::bCarIsBeingCreated	
+00969110	0	char[CHEAT_STRING_SIZE]	Cheat::m_CheatString	
+00969130	0	bool[TOTAL_CHEATS]	Cheat::m_aCheatsActive	
+0096918C	1	bool	Cheat::m_bHasPlayerCheated	
+009691B0	1	bool	PedToPlayerConversations::m_bPositiveReply	unused
+009691B1	1	bool	PedToPlayerConversations::m_bPositiveOpening	
+009691B4	4	uint32	PedToPlayerConversations::m_TimeOfLastPlayerConversation	
+009691B8	4	uint32	PedToPlayerConversations::m_StartTime	
+009691BC	4	int32	PedToPlayerConversations::m_Topic	
+009691C0	4	CPed*	PedToPlayerConversations::m_pPed	
+009691C4	0	eAwkwardSayStatus	Conversations::m_AwkwardSayStatus	
+009691C8	4	int32	Conversations::m_SettingUpConversationNumNodes	
+009691CC	4	CPed*	Conversations::m_SettingUpConversationPed	
+009691D0	1	bool	Conversations::m_SettingUpConversation	
+009691D8	0	std::array<CConversationForPed, MAX_NUM_CONVERSATIONS>	Conversations::m_Conversations	
+00969360	0	std::array<CTempConversationNode, MAX_NUM_TEMP_CONVERSATION_NODES>	Conversations::m_aTempNodes	
+00969570	0	std::array<CConversationNode, MAX_NUM_CONVERSATION_NODES>	Conversations::m_Nodes	
+00969A20	0	eP2pState	PedToPlayerConversations::m_State	
+00969A48	1	bool	Darkel::bProperKillFrenzy	
+00969A49	1	bool	Darkel::bHeadShotRequired	
+00969A4A	1	bool	Darkel::bStandardSoundAndMessages	
+00969A50	3200	std::array<int16[2], 800>	Darkel::RegisteredKills	
+0096A6D0	4	const GxtChar*	Darkel::pStartMessage	
+0096A6D4	4	uint32	Darkel::AmmoInterruptedWeapon	
+0096A6D8	0	eWeaponType	Darkel::InterruptedWeaponType	
+0096A6DC	0	eWeaponType	Darkel::InterruptedWeaponTypeSelected	
+0096A6E0	4	uint32	Darkel::TimeOfFrenzyStart	
+0096A6E4	4	int32	Darkel::PreviousTime	
+0096A6E8	4	int32	Darkel::TimeLimit	
+0096A6EC	4	int32	Darkel::KillsNeeded	
+0096A6F0	16	std::array<int32, 4>	Darkel::ModelToKill	
+0096A700	0	eWeaponType	Darkel::WeaponType	
+0096A704	0	eDarkelStatus	Darkel::Status	
+0096A720	16	CEntryExit*[4]	EntryExitManager::ms_entryExitStack	
+0096A730	1	bool	EntryExitManager::ms_bBurglaryHousesEnabled	
+0096A734	4	int32	EntryExitManager::ms_oldAreaCode	
+0096A738	128	CEntity*[32]	EntryExitManager::ms_visibleEntityList	
+0096A7B8	1	bool	EntryExit::ms_IsWarping	
+0096A7BC	4	CObject*	EntryExit::ms_Door	
+0096A7C0	4	CEntryExit*	EntryExit::ms_SpawnPoint	
+0096A7C4	4	uint32	EntryExitManager::ms_entryExitStackPosn	No. of enex's on the stack
+0096A7C8	1	int8	EntryExitManager::ms_bDisabled	
+0096A7CC	4	int32	EntryExitManager::ms_exitEnterState	TODO: Some kind of enum, seems to have values [0, 4]
+0096A7D0	4	EntryExitTreeNode*	EntryExitManager::mp_QuadTree	
+0096A7D4	4	CEntryExit*	EntryExitManager::mp_Active	
+0096A7D8	4	CEntryExitsPool*	EntryExitManager::mp_poolEntryExits	
+0096A7DC	4	int32	EntryExitManager::ms_numVisibleEntities	
+0096A840	4	float	GameLogic::f2PlayerStartHeading	
+0096A850	64	std::array<float, 16>	GameLogic::AfterDeathStartPointOrientations	
+0096A890	4	int32	GameLogic::NumAfterDeathStartPoints	
+0096A894	1	bool	GameLogic::SkipToBeFinishedByScript	
+0096A898	4	CVehicle*	GameLogic::SkipVehicle	
+0096A89C	4	uint32	GameLogic::SkipTimer	
+0096A8A0	0	eSkipState	GameLogic::SkipState	
+0096A8A4	4	float	GameLogic::SkipHeading	
+0096A8A8	1	bool	GameLogic::bScriptCoopGameGoingOn	
+0096A8AC	4	int32	GameLogic::TimeOfLastEvent	
+0096A8B0	0	eGameLogicState	GameLogic::GameState	
+0096A8B1	4	int32	GameLogic::ActivePlayers	
+0096A8B2	1	bool	GameLogic::bPlayersCannotTargetEachOther	
+0096A8B3	1	bool	GameLogic::bPlayersCanBeInSeparateCars	
+0096A8B4	4	int32	GameLogic::nPrintFocusHelpTimer	
+0096A8B8	4	int32	GameLogic::nPrintFocusHelpCounter	
+0096A8D4	12	CVector	GameLogic::SkipPosition	
+0096A8E0	192	std::array<CVector, 16>	GameLogic::AfterDeathStartPoints	
+0096A9AC	12	CVector	GameLogic::vec2PlayerStartLocation	
+0096A9B8	0	std::array<CWeapon, NUM_WEAPON_SLOTS>	GameLogic::SavedWeapons	
+0096AB24	4	float	GameLogic::lastPlayerDistance	
+0096AB28	4	CVehicle*	GangWars::pDriveByCar	
+0096AB2C	12	std::array<int32, 3>	GangWars::GangRatingStrength	
+0096AB38	12	std::array<int32, 3>	GangWars::GangRatings	
+0096AB44	4	uint32	GangWars::FightTimer	
+0096AB48	4	float	GangWars::TimeTillNextAttack	
+0096AB4C	0	eGangAttackState	GangWars::State2	
+0096AB50	4	int32	GangWars::Gang2	
+0096AB54	4	uint32	GangWars::LastTimeInArea	
+0096AB58	4	int32	GangWars::WarFerocity	
+0096AB5C	4	float	GangWars::Provocation	
+0096AB60	4	uint32	GangWars::TimeStarted	
+0096AB64	0	eGangWarState	GangWars::State	
+0096AB68	24	std::array<int32, 6>	GangWars::aSpecificZones	
+0096AB80	4	float	GangWars::Difficulty	
+0096AB84	0	eGangID	GangWars::Gang1	
+0096AB88	4	CZone*	GangWars::pZoneToFightOver	
+0096AB8C	4	CZoneInfo*	GangWars::pZoneInfoToFightOver	
+0096AB90	1	bool	GangWars::bGangWarsActive	
+0096AB91	1	bool	GangWars::bTrainingMission	
+0096AB92	1	bool	GangWars::bPlayerIsCloseby	
+0096AB93	1	bool	GangWars::bCanTriggerGangWarWhenOnAMission	
+0096AB94	4	int32	GangWars::NumSpecificZones	
+0096AB98	4	int32	GangWars::RadarBlip	
+0096AB9C	4	float	GangWars::TerritoryUnderControlPercentage	
+0096ABA0	1	bool	GangWars::bIsPlayerOnAMission	
+0096ABBC	12	CVector	GangWars::CoorsOfPlayerAtStartOfWar	
+0096ABC8	12	CVector	GangWars::PointOfAttack	
+0096ABD8	0	CStoredCar[MAX_NUM_SAFEHOUSES][MAX_CARS_IN_SAFEHOUSE]	Garages::aCarsInSafeHouse	
+0096BFD8	4	CGarage*	Garages::pOldToGarageWeAreIn	
+0096BFDC	4	int32	Garages::LastGaragePlayerWasIn	
+0096BFE0	4	int32	Garages::LastTimeHelpMessage	
+0096BFE4	1	bool	Garages::bCamShouldBeOutside	
+0096BFE8	4	int32	Garages::CrushedCarId	
+0096BFEC	0	int32[MAX_CARS_IN_SAFEHOUSE]	Garages::CarTypesCollected	
+0096BFFC	4	int32	Garages::PoliceCarsCollected	
+0096C000	4	int32	Garages::BankVansCollected	
+0096C004	4	int32	Garages::CarsCollected	
+0096C008	1	bool	Garages::NoResprays	
+0096C009	1	int8	Garages::RespraysAreFree	
+0096C00A	1	int8	Garages::BombsAreFree	
+0096C00B	1	int8	Garages::PlayerInGarage	
+0096C00C	4	int32	Garages::MessageNumberInString	
+0096C010	4	int32	Garages::MessageNumberInString2	
+0096C014	8	char[8]	Garages::MessageIDString	
+0096C01C	4	uint32	Garages::MessageEndTime	
+0096C020	4	uint32	Garages::MessageStartTime	
+0096C024	4	int32	Garages::NumGarages	
+0096C048	0	CGarage[MAX_NUM_GARAGES]	Garages::aGarages	
+0096EA78	4	uint32	Garages::LastUpdatedGarageId	
+0096EA98	0	std::array<int32, NUM_PATH_INTERIOR_AREAS>	PathFind::aInteriorNodeLinkedToExterior	
+0096EAB8	4	int32	PathFind::NumLinksToExteriorNodes	
+0096EAC0	512	std::array<std::array<int8, 8>, 64>	PathFind::ConnectsToGiven	
+0096EC80	256	std::array<float, 64>	PathFind::ZCoorGiven	
+0096ED80	256	std::array<float, 64>	PathFind::YCoorGiven	
+0096EE80	256	std::array<float, 64>	PathFind::XCoorGiven	
+0096EF80	4	uint32	PathFind::NumNodesGiven	
+0096EF84	4	int32	PathFind::NewInteriorSlot	
+0096EF88	4	int32	PathFind::InteriorIDBeingBuilt	
+0096EFD0	0	std::array<bool, NUM_PATH_MAP_AREAS>	PathFind::ToBeStreamed	
+0096F030	1	bool	PathFind::s_bLoadPathsNeeded	
+0096F031	1	bool	PathFind::bInteriorBeingBuilt	
+0096F050	0	CPathFind	PathFind::ThePaths	
+00972CD0	0	std::array<CNodeAddress, 5000>	PathFind::aNodesToBeCleared	
+00977B70	12	CVector	PathFind::s_pathsNeededPosn	
+00977B7C	0	std::array<CNodeAddress, NUM_PATH_INTERIOR_AREAS>	PathFind::aExteriorNodeLinkedTo	
+00978618	4	int32	Pickups::ms_StaticCamStartTime	
+0097861C	4	CVehicle*	Pickups::ms_PlayerVehicle	
+00978620	1	bool	Pickups::ms_PickUpCamActivated	
+00978624	2	uint16	Pickups::ms_CollectedPickUpIndex	
+00978628	0	std::array<int32, MAX_COLLECTED_PICKUPS>	Pickups::ms_PickUpsCollected	
+00978678	2	uint16	Pickups::ms_NumMessages	
+00978680	0	std::array<tPickupMessage, MAX_PICKUP_MESSAGES>	Pickups::ms_Messages	
+009788C0	0	std::array<CPickup, MAX_NUM_PICKUPS>	Pickups::aPickUps	NOTE: Not renamed (yet), it's used in `Radar.cpp`
+0097D640	4	int32	Pickups::ms_PlayerOnWeaponPickup	
+0097D644	4	int32	Pickups::CollectPickupBuffer	
+0097D660	12	CVector	Pickups::ms_StaticCamCoors	
+0097D670	12	std::array<uint32, 3>	VehicleRecording::PlayBackStreamingIndex	
+0097D6C0	0	std::array<bool, TOTAL_VEHICLE_RECORDS>	VehicleRecording::bUseCarAI	
+0097D6D0	0	std::array<bool, TOTAL_VEHICLE_RECORDS>	VehicleRecording::bPlaybackPaused	
+0097D6E0	0	std::array<bool, TOTAL_VEHICLE_RECORDS>	VehicleRecording::bPlaybackLooped	
+0097D6F0	0	std::array<bool, TOTAL_VEHICLE_RECORDS>	VehicleRecording::bPlaybackGoingOn	
+0097D700	0	std::array<float, TOTAL_VEHICLE_RECORDS>	VehicleRecording::PlaybackSpeed	
+0097D740	0	std::array<float, TOTAL_VEHICLE_RECORDS>	VehicleRecording::PlaybackRunningTime	
+0097D780	0	std::array<int32, TOTAL_VEHICLE_RECORDS>	VehicleRecording::PlaybackBufferSize	
+0097D7C0	0	std::array<int32, TOTAL_VEHICLE_RECORDS>	VehicleRecording::PlaybackIndex	
+0097D800	0	std::array<CVehicleStateEachFrame*, TOTAL_VEHICLE_RECORDS>	VehicleRecording::pPlaybackBuffer	
+0097D840	0	std::array<CVehicle*, TOTAL_VEHICLE_RECORDS>	VehicleRecording::pVehicleForPlayback	
+0097D880	0	std::array<CPath, TOTAL_RRR_MODEL_IDS>	VehicleRecording::StreamingArray	
+0097F630	4	int32	VehicleRecording::NumPlayBackFiles	
+0097F66D	1	bool	Replay::s_FrameActiveLookAroundCamReset	
+0097F670	0	CVector_Reversed	Replay::CameraFocus	
+0097F680	440	std::array<int32, 110>	Replay::m_VehiclePoolConversion	
+0097F838	560	std::array<int32, 140>	Replay::m_PedPoolConversion	
+0097FA68	4	uint32	Replay::ms_nTotalMissionPeds_Stored	
+0097FA6C	4	uint32	Replay::ms_nTotalPeds_Stored	
+0097FA70	4	uint32	Replay::ms_nTotalGangPeds_Stored	
+0097FA74	4	uint32	Replay::ms_nTotalCivPeds_Stored	
+0097FA78	4	uint32	Replay::ms_nTotalCarPassengerPeds_Stored	
+0097FA7C	4	uint32	Replay::ms_nNumDealers_Stored	
+0097FA80	0	std::array<uint32, TOTAL_GANGS>	Replay::ms_nNumGang_Stored	
+0097FAA8	4	uint32	Replay::ms_nNumEmergency_Stored	
+0097FAAC	4	uint32	Replay::ms_nNumCop_Stored	
+0097FAB0	4	uint32	Replay::ms_nNumCivFemale_Stored	
+0097FAB4	4	uint32	Replay::ms_nNumCivMale_Stored	
+0097FAB8	1	int8	Replay::CurrArea	
+0097FABC	0	eRadioID	Replay::OldRadioStation	
+0097FAC0	0	CVector_Reversed	Replay::LoadScene	
+0097FACC	1	bool	Replay::bDoLoadSceneWhenDone	
+0097FAD0	4	int32	Replay::FramesActiveLookAroundCam	
+0097FAD4	4	float	Replay::playerCameraDistance	
+0097FAD8	4	float	Replay::viewAngle	
+0097FADC	4	float	Replay::playerCameraDirAngle	
+0097FAE0	1	bool	Replay::bAllowLookAroundCam	
+0097FAE1	1	bool	Replay::bPlayingBackFromFile	
+0097FAE4	4	float	Replay::WeatherInterpolationValue	
+0097FAE8	2	eWeatherType	Replay::NewWeatherType	
+0097FAEC	2	eWeatherType	Replay::OldWeatherType	
+0097FAF4	4	void*	Replay::pRadarBlips	
+0097FAF8	4	CCamera*	Replay::pStoredCam	
+0097FB00	4	void*	Replay::pWorld1	
+0097FB04	4	void*	Replay::pEmptyReferences	
+0097FB08	4	void*	Replay::pPickups	
+0097FB0C	4	void*	Replay::pReferences	
+0097FB24	0	CVector_Reversed	Replay::CameraFixed	
+0097FB30	0	eReplayCamMode	Replay::CameraMode	
+0097FB34	4	float	Replay::TimeStepNonClipped	
+0097FB38	4	float	Replay::TimeStep	
+0097FB3C	4	float	Replay::TimeScale	
+0097FB40	4	uint32	Replay::s_FrameRecordCounter	
+0097FB44	4	uint32	Replay::Frame	
+0097FB48	4	uint32	Replay::Time7	
+0097FB4C	4	uint32	Replay::Time6	
+0097FB50	4	uint32	Replay::Time5	
+0097FB54	4	uint32	Replay::Time4	
+0097FB58	4	uint32	Replay::Time3	
+0097FB5C	4	uint32	Replay::Time2	
+0097FB60	4	uint32	Replay::Time1	
+0097FB64	0	CAddressInReplayBuffer	Replay::Playback	
+0097FB70	0	CAddressInReplayBuffer	Replay::Record	
+0097FB7C	0	std::array<eReplayBufferStatus, NUM_REPLAY_BUFFERS>	Replay::BufferStatus	
+0097FB88	0	std::array<tReplayBuffer, NUM_REPLAY_BUFFERS>	Replay::Buffers	
+00A43088	0	eReplayMode	Replay::Mode	
+00A430B0	0	CPlayerInfo	Replay::PlayerInfo	
+00A43248	1	bool	Restart::bOverrideRespawnBasePointForMission	
+00A4324C	4	float	Restart::ExtraPoliceStationRestartHeading	
+00A43250	4	float	Restart::ExtraPoliceStationRestartRadius	
+00A43254	4	float	Restart::ExtraHospitalRestartHeading	
+00A43258	4	float	Restart::ExtraHospitalRestartRadius	
+00A4325C	1	bool	Restart::bFadeInAfterNextArrest	
+00A4325D	1	bool	Restart::bFadeInAfterNextDeath	
+00A43260	4	float	Restart::OverrideHeading	
+00A43264	1	bool	Restart::bOverrideRestart	
+00A43268	2	uint16	Restart::NumberOfPoliceRestarts	
+00A4326C	2	uint16	Restart::NumberOfHospitalRestarts	
+00A43270	0	int32[MAX_RESTART_POINTS]	Restart::PoliceRestartWhenToUse	
+00A43298	0	float[MAX_RESTART_POINTS]	Restart::PoliceRestartHeadings	
+00A432C0	0	int32[MAX_RESTART_POINTS]	Restart::HospitalRestartWhenToUse	
+00A432E8	0	float[MAX_RESTART_POINTS]	Restart::HospitalRestartHeadings	
+00A43318	0	CVector[MAX_RESTART_POINTS]	Restart::HospitalRestartPoints	
+00A43390	0	CVector[MAX_RESTART_POINTS]	Restart::PoliceRestartPoints	
+00A43408	12	CVector	Restart::OverridePosition	
+00A43414	12	CVector	Restart::ExtraHospitalRestartCoors	
+00A43420	12	CVector	Restart::ExtraPoliceStationRestartCoors	
+00A4342C	12	CVector	Restart::OverrideRespawnBasePointForMission	
+00A43438	0	std::array<bool, MAX_ROADBLOCKS>	RoadBlocks::InOrOut	
+00A43580	4	int32	RoadBlocks::NumRoadBlocks	
+00A43584	1	bool	RoadBlocks::GenerateDynamicRoadBlocks	
+00A435A0	0	std::array<CNodeAddress, MAX_ROADBLOCKS>	RoadBlocks::RoadBlockNodes	
+00A43AB8	0	std::array<CScriptRoadBlock, MAX_SCRIPT_ROADBLOCKS>	RoadBlocks::aScriptRoadBlocks	
+00A43C78	0	std::array<tScriptParam, 32>	RunningScript::ScriptParams	
+00A43CF8	0	std::array<tScriptSwitchCase, MAX_NUM_SwitchJumpTable>	TheScripts::SwitchJumpTable	
+00A43F50	2	uint16	TheScripts::NumberOfEntriesInSwitchTable	
+00A43F54	4	int32	TheScripts::SwitchDefaultAddress	
+00A43F58	1	bool	TheScripts::SwitchDefaultExists	
+00A43F5C	4	int32	TheScripts::ValueToCheckInSwitchStatement	
+00A43F60	2	uint16	TheScripts::NumberOfEntriesStillToReadForSwitch	
+00A43F68	0	std::array<tScriptSequence, MAX_NUM_SCRIPT_SEQUENCE_TASKS>	TheScripts::ScriptSequenceTaskArray	
+00A44068	2	uint16	TheScripts::NumberOfScriptCheckpoints	
+00A44070	0	std::array<tScriptCheckpoint, MAX_NUM_SCRIPT_CHECKPOINTS>	TheScripts::ScriptCheckpointArray	
+00A44110	0	std::array<tScriptEffectSystem, MAX_NUM_SCRIPT_EFFECT_SYSTEMS>	TheScripts::ScriptEffectSystemArray	
+00A44210	2	int16	TheScripts::CardStackPosition	
+00A44218	0	std::array<int16, MAX_NUM_CARDS>	TheScripts::CardStack	
+00A44488	1	bool	TheScripts::bDrawSubtitlesBeforeFade	
+00A44489	1	bool	TheScripts::bDrawOddJobTitleBeforeFade	
+00A4448A	1	bool	TheScripts::bScriptHasFadedOut	
+00A4448B	1	bool	TheScripts::bAddNextMessageToPreviousBriefs	
+00A4448C	4	int32	TheScripts::ForceRandomCarModel	
+00A44490	0	eCrossHairType	TheScripts::bDrawCrossHair	
+00A44494	1	bool	TheScripts::bEnableCraneRelease	
+00A44495	1	bool	TheScripts::bEnableCraneLower	
+00A44496	1	bool	TheScripts::bEnableCraneRaise	
+00A44498	4	float	TheScripts::fCameraHeadingStepWhenPlayerIsAttached	
+00A4449C	4	float	TheScripts::fCameraHeadingWhenPlayerIsAttached	
+00A444A0	1	bool	TheScripts::bDisplayHud	
+00A444A1	1	bool	TheScripts::HideAllFrontEndMapBlips	
+00A444A2	1	bool	TheScripts::RadarShowBlipOnAllLevels	
+00A444A3	1	uint8	TheScripts::RadarZoomValue	
+00A444A4	1	bool	TheScripts::bPlayerIsOffTheMap	
+00A444A5	1	char	TheScripts::RiotIntensity	
+00A444A6	1	bool	TheScripts::bPlayerHasMetDebbieHarry	
+00A444A7	1	bool	TheScripts::bDisplayNonMiniGameHelpMessages	
+00A444A8	1	bool	TheScripts::bMiniGameInProgress	
+00A444AC	4	int32	TheScripts::ScriptPickupCycleIndex	
+00A444B0	1	int8	TheScripts::FailCurrentMission	
+00A444B1	1	bool	TheScripts::bAlreadyRunningAMissionScript	
+00A444B4	4	uint32	TheScripts::LargestNumberOfMissionScriptLocalVariables	
+00A444B8	2	uint16	TheScripts::NumberOfExclusiveMissionScripts	
+00A444BC	2	uint16	TheScripts::NumberOfMissionScripts	
+00A444C0	4	uint32	TheScripts::LargestMissionScriptSize	
+00A444C4	4	uint32	TheScripts::MainScriptSize	
+00A444C8	0	std::array<int32, MAX_NUM_MISSION_SCRIPTS>	TheScripts::MultiScriptArray	
+00A447E8	1	bool	TheScripts::bUsingAMultiScriptFile	
+00A447EC	4	int32	TheScripts::StoreVehicleIndex	
+00A447F0	1	bool	TheScripts::StoreVehicleWasRandom	
+00A447F4	2	uint16	TheScripts::CommandsExecuted	
+00A447F8	2	uint16	TheScripts::ScriptsUpdated	
+00A44800	0	std::array<tScriptConnectLodsObject, MAX_NUM_SCRIPT_CONNECT_LODS_OBJECTS>	TheScripts::ScriptConnectLodsObjects	
+00A44850	0	std::array<tScriptAttachedAnimGroup, MAX_NUM_SCRIPT_ATTACHED_ANIM_GROUPS>	TheScripts::ScriptAttachedAnimGroups	
+00A448F0	0	std::array<eModelID, MAX_NUM_VEHICLE_MODELS_BLOCKED_BY_SCRIPT>	TheScripts::VehicleModelsBlockedByScript	
+00A44940	0	std::array<eModelID, MAX_NUM_SUPPRESSED_VEHICLE_MODELS>	TheScripts::SuppressedVehicleModels	
+00A449E0	0	std::array<CEntity*, MAX_NUM_INVISIBILITY_SETTINGS>	TheScripts::InvisibilitySettingArray	
+00A44A30	0	std::array<tBuildingSwap, MAX_NUM_BUILDING_SWAPS>	TheScripts::BuildingSwapArray	
+00A44B5C	2	uint16	TheScripts::NumberOfIntroRectanglesThisFrame	
+00A44B60	2	uint16	TheScripts::MessageWidth	
+00A44B64	2	uint16	TheScripts::MessageCentre	
+00A44B66	1	bool	TheScripts::bUseMessageFormatting	
+00A44B67	0	eUseTextCommandState	TheScripts::UseTextCommands	
+00A44B68	2	uint16	TheScripts::NumberOfIntroTextLinesThisFrame	
+00A44B6C	2	uint16	TheScripts::NumberOfUsedObjects	
+00A44B70	0	std::array<tUsedObject, MAX_NUM_USED_OBJECTS>	TheScripts::UsedObjectArray	
+00A476A4	4	int32	TheScripts::LastRandomPedId	
+00A476A8	4	uint32	TheScripts::LastMissionPassedTime	
+00A476AC	4	int32	TheScripts::OnAMissionFlag	Refers to the offset of OM flag in script space.
+00A476B0	0	std::array<tScriptBrainWaitEntity, MAX_NUM_ENTITIES_WAITING_FOR_SCRIPT_BRAIN>	TheScripts::EntitiesWaitingForScriptBrain	
+00A47B60	0	CStreamedScripts	TheScripts::StreamedScripts	
+00A485A8	0	CScriptResourceManager	TheScripts::ScriptResourceManager	
+00A4892C	0	CUpsideDownCarCheck	TheScripts::UpsideDownCars	
+00A48960	0	std::array<tScriptParam, MAX_NUM_LOCAL_VARIABLES_FOR_CURRENT_MISSION>	TheScripts::LocalVariablesForCurrentMission	
+00A49960	0	std::array<uint8, SCRIPT_SPACE_SIZE>	TheScripts::ScriptSpace	
+00A8B428	4	CRunningScript*	TheScripts::pIdleScripts	
+00A8B42C	4	CRunningScript*	TheScripts::pActiveScripts	
+00A8B430	0	std::array<CRunningScript, MAX_NUM_SCRIPTS>	TheScripts::ScriptsArray	
+00A90830	2	uint16	TheScripts::NumberOfScriptSearchLights	
+00A90850	0	CMissionCleanup	TheScripts::MissionCleanUp	
+00A90AB0	0	CStuckCarCheck	TheScripts::StuckCars	
+00A90CF0	0	CScriptsForBrains	TheScripts::ScriptsForBrains	
+00A91268	0	std::array<tScriptSphere, MAX_NUM_SCRIPT_SPHERES>	TheScripts::ScriptSphereArray	
+00A913E8	0	std::array<tScriptText, MAX_NUM_INTRO_TEXT_LINES>	TheScripts::IntroTextLines	
+00A92D68	0	std::array<tScriptRectangle, MAX_NUM_SCRIPT_RECTANGLES>	TheScripts::IntroRectangles	
+00A94B68	0	std::array<CSprite2d, MAX_NUM_SCRIPT_SPRITES>	TheScripts::ScriptSprites	
+00A94D68	0	std::array<tScriptSearchlight, MAX_NUM_SCRIPT_SEARCH_LIGHT>	TheScripts::ScriptSearchLightArray	
+00A95190	4	uint32	TheScripts::UnknownDebugStuff	used in DO_DEBUG_STUFF command
+00A957F8	1	bool	SetPieces::bDebug	
+00A957FC	4	uint32	SetPieces::NumSetPieces	
+00A95818	0	std::array<CSetPiece, MAX_SET_PIECES>	SetPieces::aSetPieces	
+00A97258	0	std::array<eDamageState, 20u>	Shopping::gComponentDamageState	
+00A97274	0	std::array<int16, 15u>	Shopping::gStoredVehicleMods	
+00A97298	1	char	Shopping::gClothesHaveBeenStored	
+00A972A0	0	std::array<bool, NUM_ITEMS>	Shopping::ms_bHasBought	
+00A974D0	0	std::array<StatModifiers, NUM_ITEMS>	Shopping::ms_statModifiers	
+00A97D90	0	std::array<uint32, NUM_ITEMS>	Shopping::ms_keys	
+00A98650	0	std::array<PriceModifier, MAX_PRICE_MODIFIERS>	Shopping::ms_priceModifiers	
+00A986F0	0	std::array<ItemPrice, NUM_BUYABLE_ITEMS>	Shopping::ms_prices	
+00A9A310	4	uint32	Shopping::ms_numBuyableItems	
+00A9A318	0	std::array<uint32, NUM_BUYABLE_ITEMS>	Shopping::ms_shopContents	
+00A9A7C8	0	ePriceSection	Shopping::ms_priceSectionLoaded	
+00A9A7CC	4	int32	Shopping::ms_numPrices	
+00A9A7D0	4	int32	Shopping::ms_numPriceModifiers	
+00A9A7D8	24	char[24]	Shopping::ms_shopLoaded	
+00A9A7F0	4	int32	Shopping::ms_numItemsInShop	
+00A9A810	0	CPedClothesDesc	Shopping::gStoredClothesState	
+00A9A888	4	CStuntJumpsPool*	StuntJumpManager::mp_poolStuntJumps	
+00A9A88C	4	CStuntJump*	StuntJumpManager::mp_Active	nullptr
+00A9A890	1	bool	StuntJumpManager::m_bActive	
+00A9A891	1	bool	StuntJumpManager::m_bHitReward	
+00A9A894	4	uint32	StuntJumpManager::m_iTimer	
+00A9A898	0	eJumpState	StuntJumpManager::m_jumpState	
+00A9A89C	4	int32	StuntJumpManager::m_iNumJumps	
+00A9A8A0	4	uint32	StuntJumpManager::m_iNumCompleted	
+00A9A8C0	0	std::array<tTagDesc, MAX_TAGS>	TagManager::ms_tagDesc	
+00A9AD70	4	int32	TagManager::ms_numTags	
+00A9AD74	4	int32	TagManager::ms_numTagged	
+00A9AD78	4	RxPipeline*	TagManager::ms_pPipeline	
+00A9AD94	3	std::array<uint8, 3>	TrafficLights::aTrafficLightColoursB	
+00A9ADB0	12	CVector	TrafficLights::vecTrafficLights_2	
+00A9ADBC	12	CVector	TrafficLights::vecTrafficLights_1	
+00A9ADC8	12	CVector	TrafficLights::vecTrafficLights5_2	
+00A9ADD4	12	CVector	TrafficLights::vecTrafficLights5_1	
+00A9ADE0	4	uint32	TrafficLights::uiPedLightFlags	
+00A9AE00	0	Fx_c	Fx::g_fx	
+00A9AE80	0	FxManager_c	FxManager::g_fxMan	
+00A9AF6C	4	CEventGlobalGroup*	RwHelper::globalEvents	
+00A9AFB8	0	std::array<CInformFriendsEvent, 8>	InformFriendsEventQueue::ms_informFriendsEvents	
+00A9B018	0	std::array<CInformGroupEvent, 8>	InformGroupEventQueue::ms_informGroupEvents	
+00A9B0B0	1	bool	DamageAtomicModelInfo::ms_bCreateDamagedVersion	
+00A9B0C8	0	CBaseModelInfo*[NUM_MODEL_INFOS]	ModelInfo::ms_modelInfoPtrs	
+00AAE948	4	int32	ModelInfo::ms_lastPositionSearched	
+00AAE950	0	CStore<CAtomicModelInfo, NUM_ATOMIC_MODEL_INFOS>	ModelInfo::ms_atomicModelInfoStore	
+00B1BF58	0	CStore<CDamageAtomicModelInfo, NUM_DAMAGE_ATOMIC_MODEL_INFOS>	ModelInfo::ms_damageAtomicModelInfoStore	
+00B1C934	0	CStore<CLodAtomicModelInfo, NUM_LOD_ATOMIC_MODEL_INFOS>	ModelInfo::ms_lodAtomicModelInfoStore	
+00B1C960	0	CStore<CTimeModelInfo, NUM_TIME_MODEL_INFOS>	ModelInfo::ms_timeModelInfoStore	
+00B1E128	0	CStore<CLodTimeModelInfo, NUM_LOD_TIME_MODEL_INFOS>	ModelInfo::ms_lodTimeModelInfoStore	
+00B1E158	0	CStore<CWeaponModelInfo, NUM_WEAPON_MODEL_INFOS>	ModelInfo::ms_weaponModelInfoStore	
+00B1E958	0	CStore<CClumpModelInfo, NUM_CLUMP_MODEL_INFOS>	ModelInfo::ms_clumpModelInfoStore	
+00B1F650	0	CStore<CVehicleModelInfo, NUM_VEHICLE_MODEL_INFOS>	ModelInfo::ms_vehicleModelInfoStore	
+00B478F8	0	CStore<CPedModelInfo, NUM_PED_MODEL_INFOS>	ModelInfo::ms_pedModelInfoStore	
+00B4C2D8	0	CStore<C2dEffect, NUM_2DFX_INFOS>	ModelInfo::ms_2dFXInfoStore	
+00B4DBE8	0	tRestoreEntry[NUM_RESTORE_ENTRIES]	VehicleModelInfo::gRestoreEntries	
+00B4E3E8	0	uint8[NUM_LIGHTS]	VehicleModelInfo::ms_lightsOn	
+00B4E3EC	4	RwTexture*	VehicleModelInfo::gpWhiteTexture	
+00B4E3F0	0	uint8[NUM_CURRENT_COLORS]	VehicleModelInfo::ms_currentCol	
+00B4E3F8	0	notsa::mdarray<int16, NUM_WHEELS, NUM_WHEEL_UPGRADES>	VehicleModelInfo::ms_upgradeWheels	
+00B4E470	0	int16[NUM_WHEELS]	VehicleModelInfo::ms_numWheelUpgrades	
+00B4E478	0	int8[NUM_COMPS_USAGE]	VehicleModelInfo::ms_compsUsed	
+00B4E47C	4	RwTexture*	VehicleModelInfo::ms_pRemapTexture	
+00B4E480	0	CRGBA[NUM_VEHICLE_COLORS]	VehicleModelInfo::ms_vehicleColourTable	
+00B4E680	4	CPool<CVehicleStructure>*	VehicleModelInfo::m_pInfoPool	
+00B4E688	4	RwTexDictionary*	VehicleModelInfo::vehicleTxd	
+00B4E68C	4	RwTexture*	VehicleModelInfo::ms_pLightsTexture	
+00B4E690	4	RwTexture*	VehicleModelInfo::ms_pLightsOnTexture	
+00B4E6A0	0	RwTextureCallBackFind	VehicleModelInfo::SavedTextureFindCallback	
+00B4E6B8	4	RwFrame*	VehicleModelInfo::carFrame	
+00B4E6D8	0	CLinkedUpgradeList	VehicleModelInfo::ms_linkedUpgrades	
+00B4E9E0	0	RwInt32	WindowedMode::_RwD3D9RasterExtOffset	
+00B4EA0C	4	CAnimBlendClumpData*	RpAnimBlend::gpAnimBlendClump	
+00B4EA28	4	uint32	AnimManager::ms_numAnimAssocDefinitions	
+00B4EA2C	4	int32	AnimManager::ms_numAnimations	
+00B4EA30	4	uint32	AnimManager::ms_numAnimBlocks	
+00B4EA34	4	CAnimBlendAssocGroup*	AnimManager::ms_aAnimAssocGroups	
+00B4EA40	0	std::array<CAnimBlendHierarchy, 2500>	AnimManager::ms_aAnimations	
+00B5D4A0	0	std::array<CAnimBlock, NUM_ANIM_BLOCKS>	AnimManager::ms_aAnimBlocks	
+00B5EB20	0	CLinkList<CAnimBlendHierarchy*>	AnimManager::ms_AnimCache	
+00B5EB58	4	int32	CutsceneMgr::numPlayerWeaponsToRestore	
+00B5EB5C	52	std::array<int32, 13>	CutsceneMgr::playerWeaponsToRestore_Ammo	TODO: Where does the 13 number come from?
+00B5EB90	52	std::array<int32, 13>	CutsceneMgr::playerWeaponsToRestore_Type	TODO: Where does the 13 number come from?
+00B5EBC8	1600	std::array<char[32], 50>	CutsceneMgr::ms_cAppendAnimName	
+00B5F208	1600	std::array<char[32], 50>	CutsceneMgr::ms_cAppendObjectName	
+00B5F848	4	CDirectory*	CutsceneMgr::ms_pCutsceneDir	
+00B5F84C	0	LoadStatus	CutsceneMgr::ms_cutsceneLoadStatus	
+00B5F850	1	bool	CutsceneMgr::ms_animLoaded	
+00B5F851	1	int8	CutsceneMgr::ms_running	
+00B5F852	1	bool	CutsceneMgr::ms_cutsceneProcessing	
+00B5F853	1	bool	CutsceneMgr::ms_useLodMultiplier	
+00B5F854	1	bool	CutsceneMgr::ms_wasCutsceneSkipped	
+00B5F855	1	int8	CutsceneMgr::ms_hasFileInfo	
+00B5F858	4	int32	CutsceneMgr::ms_numAppendObjectNames	
+00B5F85C	1	bool	CutsceneMgr::restoreEverythingAfterCutscene	
+00B5F878	4	uint32	RpAnimBlend::ClumpOffset	
+00B5F898	4	uint32	AEAudioChannel::g_numSoundChannelsUsed	
+00B5F8B8	0	CAEAudioHardware	AEAudioHardware::AEAudioHardware	
+00B608D0	0	CAESmoothFadeThread	AESmoothFadeThread::AESmoothFadeThread	
+00B610F8	8	uint64	AEAudioUtility::startTimeMs	
+00B61100	0	notsa::mdarray<float, 50, 2>	AEAudioUtility::m_sfLogLookup	
+00B612D8	0	CAEStreamTransformer	AEStreamTransformer::AEStreamTransformer	
+00B612EC	1	uint8	AEFireAudioEntity::m_snLastFireFrequencyIndex	
+00B612F0	12	CAESound*[3]	AEGlobalWeaponAudioEntity::pWaterfall	
+00B612FC	4	CAESound*	AEGlobalWeaponAudioEntity::pFogHorn	
+00B61318	4	int32	AEGlobalWeaponAudioEntity::s_GunShots	
+00B6131C	0	eWeaponType	AEGlobalWeaponAudioEntity::s_WeaponType	
+00B61320	4	uint32	AEGlobalWeaponAudioEntity::s_Delay	
+00B61324	0	eState	AEGlobalWeaponAudioEntity::s_State	
+00B613D0	2	int16	AEPedSpeechAudioEntity::s_nCJWellDressed	
+00B613D4	2	int16	AEPedSpeechAudioEntity::s_nCJFat	
+00B613D8	2	int16	AEPedSpeechAudioEntity::s_nCJGangBanging	
+00B613DC	0	eCJMood	AEPedSpeechAudioEntity::s_nCJBasicMood	
+00B613E0	4	uint32	AEPedSpeechAudioEntity::s_nCJMoodOverrideTime	
+00B613E4	1	bool	AEPedSpeechAudioEntity::s_bForceAudible	
+00B613E5	1	bool	AEPedSpeechAudioEntity::s_bAPlayerSpeaking	
+00B613E6	1	bool	AEPedSpeechAudioEntity::s_bAllSpeechDisabled	
+00B613E8	2	int16	AEPedSpeechAudioEntity::s_ConversationLength	
+00B613EC	0	std::array<eGlobalSpeechContextS16, 8>	AEPedSpeechAudioEntity::s_Conversation	
+00B613FC	1	bool	AEPedSpeechAudioEntity::s_bPlayerConversationHappening	
+00B613FD	1	bool	AEPedSpeechAudioEntity::s_bPedConversationHappening	
+00B61400	4	CPed*	AEPedSpeechAudioEntity::s_pPlayerConversationPed	
+00B61404	0	tPedSpeechSlotID	AEPedSpeechAudioEntity::s_pConversationPedSlot2	
+00B61408	0	tPedSpeechSlotID	AEPedSpeechAudioEntity::s_pConversationPedSlot1	
+00B6140C	4	CPed*	AEPedSpeechAudioEntity::s_pConversationPed2	
+00B61410	4	CPed*	AEPedSpeechAudioEntity::s_pConversationPed1	
+00B61414	0	tPedSpeechSlotID	AEPedSpeechAudioEntity::s_NextSpeechSlot	
+00B61418	0	std::array<tPhraseMemory, 150>	AEPedSpeechAudioEntity::s_PhraseMemory	
+00B61670	0	std::array<uint32, CTX_GLOBAL_NUM>	AEPedSpeechAudioEntity::gGlobalSpeechContextNextPlayTime	PAIN (CTX_GLOBAL_PAIN_START -> CTX_GLOBAL_PAIN_END) is ignored, and `m_NextTimeC
+00B61C38	0	std::array<CAEPedSpeechSlot, SND_BANK_SLOT_SPEECH6 - SND_BANK_SLOT_SPEECH1 + 1>	AEPedSpeechAudioEntity::s_PedSpeechSlots	
+00B61CF8	4	float	AEPoliceScannerAudioEntity::ms_VolumeOffset	
+00B61CFC	1	bool	AEPoliceScannerAudioEntity::ms_IsStoppingScanner	
+00B61D00	4	CAESound*	AEPoliceScannerAudioEntity::ms_Sound	
+00B61D04	2	int16	AEPoliceScannerAudioEntity::ms_SectionPlaying	!< 0 - first, 1 - second dialogue list
+00B61D08	4	uint32	AEPoliceScannerAudioEntity::ms_AbortPlaybackTime	
+00B61D0C	4	uint32	AEPoliceScannerAudioEntity::ms_PlaybackStartTime	
+00B61D10	4	tScannerSlot*	AEPoliceScannerAudioEntity::ms_CurrentSlots	
+00B61D14	0	std::array<SlotState, NUM_POLICE_SCANNER_SLOTS>	AEPoliceScannerAudioEntity::ms_SlotState	
+00B61D20	0	std::array<tScannerSlot, NUM_POLICE_SCANNER_SLOTS>	AEPoliceScannerAudioEntity::ms_ScannerSlotSecond	
+00B61D34	0	std::array<tScannerSlot, NUM_POLICE_SCANNER_SLOTS>	AEPoliceScannerAudioEntity::ms_ScannerSlotFirst	
+00B61D48	4	CAEPoliceScannerAudioEntity*	AEPoliceScannerAudioEntity::ms_PSControlling	
+00B61D4C	0	State	AEPoliceScannerAudioEntity::ms_ScannerPlaybackState	
+00B61D4E	1	bool	AEPoliceScannerAudioEntity::ms_IsScannerDisabled	
+00B61D50	4	uint32	AEPoliceScannerAudioEntity::ms_NextNewScannerDialogueTime	
+00B61D54	4	float	AEPoliceScannerAudioEntity::ms_ClickVolumeOffset	!< Never written, always 0
+00B61D70	1	bool	AEMFDecoder::quickTimeInitialized	QuickTime is replaced with MediaFoundation
+00B61D78	0	DJBanterIndexHistory[RADIO_COUNT]	AERadioTrackManager::ms_DJBanterIndexHistory	210
+00B620C0	0	AdvertIndexHistory[RADIO_COUNT]	AERadioTrackManager::ms_AdvertIndexHistory	560
+00B62980	0	IdentIndexHistory[RADIO_COUNT]	AERadioTrackManager::ms_IdentIndexHistory	112
+00B62B40	0	MusicTrackHistory[RADIO_COUNT]	AERadioTrackManager::ms_MusicTrackIndexHistory	280
+00B62C1C	256	std::array<int8, 256>	AERadioTrackManager::s_Blacklist	
+00B62C58	1	uint8	AERadioTrackManager::ms_StatsLastHitTimeOutHours	= -1;
+00B62C59	1	uint8	AERadioTrackManager::ms_StatsLastHitGameClockHours	= -1;
+00B62C5A	1	uint8	AERadioTrackManager::ms_StatsLastHitGameClockDays	= -1;
+00B62C5B	1	uint8	AERadioTrackManager::ms_StatsStartedCrash1	= 0;
+00B62C5C	1	uint8	AERadioTrackManager::ms_StatsStartedCat2	= 0;
+00B62C5D	1	uint8	AERadioTrackManager::ms_StatsStartedBadlands	= 0;
+00B62C5E	1	uint8	AERadioTrackManager::ms_StatsPassedVCrash2	= 0;
+00B62C5F	1	uint8	AERadioTrackManager::ms_StatsPassedTruth2	= 0;
+00B62C60	1	uint8	AERadioTrackManager::ms_StatsPassedSweet2	= 0;
+00B62C61	1	uint8	AERadioTrackManager::ms_StatsPassedStrap4	= 0;
+00B62C62	1	uint8	AERadioTrackManager::ms_StatsPassedSCrash1	= 0;
+00B62C63	1	uint8	AERadioTrackManager::ms_StatsPassedRiot1	= 0;
+00B62C64	1	uint8	AERadioTrackManager::ms_StatsPassedRyder2	= 0;
+00B62C65	1	uint8	AERadioTrackManager::ms_StatsPassedMansion2	= 0;
+00B62C66	1	uint8	AERadioTrackManager::ms_StatsPassedLAFin2	= 0;
+00B62C67	1	uint8	AERadioTrackManager::ms_StatsPassedFarlie3	= 0;
+00B62C68	1	uint8	AERadioTrackManager::ms_StatsPassedDesert10	= 0;
+00B62C69	1	uint8	AERadioTrackManager::ms_StatsPassedDesert8	= 0;
+00B62C6A	1	uint8	AERadioTrackManager::ms_StatsPassedDesert5	= 0;
+00B62C6B	1	uint8	AERadioTrackManager::ms_StatsPassedDesert3	= 0;
+00B62C6C	1	uint8	AERadioTrackManager::ms_StatsPassedDesert1	= 0;
+00B62C6D	1	uint8	AERadioTrackManager::ms_StatsPassedCat1	= 0;
+00B62C6E	1	uint8	AERadioTrackManager::ms_StatsPassedCasino10	= 0;
+00B62C6F	1	uint8	AERadioTrackManager::ms_StatsPassedCasino6	= 0;
+00B62C70	1	uint8	AERadioTrackManager::ms_StatsPassedCasino3	= 0;
+00B62C71	1	uint8	AERadioTrackManager::ms_StatsCitiesPassed	= 0;
+00B62C72	1	uint8	AERadioTrackManager::ms_SpecialDJBanterIndex	= -1;
+00B62C73	1	uint8	AERadioTrackManager::ms_SpecialDJBanterPending	= 3; // ?
+00B62CB0	0	CAESoundManager	AESoundManager::AESoundManager	
+00B6B970	0	CAEUserRadioTrackManager	AEUserRadioTrackManager::AEUserRadioTrackManager	
+00B6B98C	4	CPed*	AEVehicleAudioEntity::s_pPlayerAttachedForRadio	
+00B6B990	4	CPed*	AEVehicleAudioEntity::s_pPlayerDriver	
+00B6B994	1	bool	AEVehicleAudioEntity::s_HelicoptorsDisabled	
+00B6B998	2	int16	AEVehicleAudioEntity::s_NextDummyEngineSlot	
+00B6B9A0	0	std::array<tDummyEngineSlot, SND_BANK_SLOT_DUMMY_END - SND_BANK_SLOT_DUMMY_FIRST>	AEVehicleAudioEntity::s_DummyEngineSlots	
+00B6BAC8	1	bool	AEVehicleAudioEntity::s_DummyBicycleWasFreewheeling	!< Shared by all dummy bicycles
+00B6BAC9	1	bool	AEVehicleAudioEntity::s_PlayerBicycleWasFreewheeling	
+00B6BACC	4	float	AEVehicleAudioEntity::s_PlayerBicycleCrankTimer	!< Set and counted down, but never read
+00B6BAD0	4	float	AEVehicleAudioEntity::s_PlayerBicyclePrevCrankAngle	
+00B6BAD4	0	HMODULE	AEWMADecoder::wmvCoreModule	
+00B6BAF8	4	float	AEWeatherAudioEntity::sfWindFreq	
+00B6BAFC	4	float	AEWeatherAudioEntity::sfWindOffset	
+00B6BB18	0	CAETwinLoopSoundEntity	AEWeatherAudioEntity::m_sRainSoundL	dunno about names
+00B6BBC0	0	CAETwinLoopSoundEntity	AEWeatherAudioEntity::m_sRainSoundR	
+00B6BC68	4	float	AEWeatherAudioEntity::fCityNoiseVolumeBoostResidueLeft	
+00B6BC6C	4	CEntity*	AEWeatherAudioEntity::pLastEntityLeft	
+00B6BC70	4	float	AEWeatherAudioEntity::fCityNoiseVolumeBoostResidueRight	
+00B6BC74	4	CEntity*	AEWeatherAudioEntity::pLastEntityRight	
+00B6BC90	0	CAudioEngine	AudioEngine::AudioEngine	
+00B6DC6C	40	std::array<int32, 10>	AudioZones::m_aActiveBoxes	
+00B6DC94	40	std::array<int32, 10>	AudioZones::m_aActiveSpheres	
+00B6DCBC	4	uint32	AudioZones::m_NumActiveBoxes	
+00B6DCC0	4	uint32	AudioZones::m_NumActiveSpheres	
+00B6DCC4	4	uint32	AudioZones::m_NumBoxes	
+00B6DCC8	4	uint32	AudioZones::m_NumSpheres	
+00B6DCD0	0	std::array<tAudioZoneBox, NUM_AUDIO_BOXES>	AudioZones::m_aBoxes	
+00B6EBA8	0	std::array<tAudioZoneSphere, NUM_AUDIO_SPHERES>	AudioZones::m_aSpheres	
+00B6EC08	4	float	Cam::DWCineyCamLastNearClip	
+00B6EC0C	4	float	Cam::DWCineyCamLastFov	
+00B6EC10	4	float	Camera::m_f3rdPersonCHairMultY	
+00B6EC14	4	float	Camera::m_f3rdPersonCHairMultX	
+00B6EC18	4	float	Camera::m_fMouseAccelVertical	
+00B6EC1C	4	float	Camera::m_fMouseAccelHorzntl	
+00B6EC20	1	bool	Cam::gbFirstPersonRunThisFrame	
+00B6EC24	4	uint32	Camera::gLastTime2PlayerCameraWasOK	0
+00B6EC28	4	uint32	Camera::gLastTime2PlayerCameraCollided	0
+00B6EC2D	1	bool	Camera::bDidWeProcessAnyCinemaCam	
+00B6EC2E	1	bool	Camera::m_bUseMouse3rdPerson	
+00B6EC40	4	uint32	IdleCam::gbCineyCamProcessedOnFrame	
+00B6EC5C	0	std::array<bool, MODE_SYPHON_CRIM_IN_FRONT + 1>	Cam::s_ExitCam	
+00B6EC68	4	float	Camera::s_NearestPedDistSq	NOTE: Never written on PC (stays 0, so this divides by zero)
+00B6EC6C	4	float	Collision::gLastRadiusUsedInCollisionPreventionOfCamera	
+00B6ECA0	0	std::array<CHandShaker, NUM_HANDSHAKERS>	HandShaker::gHandShaker	
+00B6F028	0	CCamera	Camera::TheCamera	
+00B6FDA0	0	CIdleCam	IdleCam::gIdleCam	
+00B6FE40	0	CMatrix	Camera::preMirrorMat	
+00B6FE88	4	float*	Camera::gpCamColVars	
+00B6FE8C	12	CVector	Cam::DWCineyCamLastPos	
+00B6FE98	12	CVector	Cam::DWCineyCamLastUp	
+00B6FEA4	12	CVector	Cam::DWCineyCamLastRight	
+00B6FEB0	12	CVector	Cam::DWCineyCamLastFwd	
+00B6FF5C	4	float	Cam::s_PreviousFov	= fov;
+00B6FF60	4	float	Cam::s_PreviousAlpha	= alpha;
+00B6FF64	4	float	Cam::s_PreviousBeta	= beta;
+00B6FF68	12	CVector	Cam::s_PreviousUp	= up;
+00B6FF74	12	CVector	Cam::s_PreviousTarget	= target;
+00B6FF80	12	CVector	Cam::s_PreviousSource	= source;
+00B6FF90	48	std::array<CVector, 4>	Camera::s_PrevRwCamAxes	Right, up, at and position of the RW camera's matrix last time
+00B6FFC0	4	uint32	Camera::s_PrevRwCamAxesInit	Bit `8 >> i` is set once `s_PrevRwCamAxes[i]` was initialised
+00B6FFC4	12	CVector	Cam::v3d_B6FFC4	
+00B6FFD0	12	CVector	Cam::v3d_B6FFD0	
+00B6FFDC	1	bool	Cam::byte_B6FFDC	
+00B6FFE4	4	float	Cam::s_LookAtAngle	
+00B6FFF8	4	uint32	Cam::dword_B6FFF8	
+00B6FFFC	4	uint32	Cam::dword_B6FFFC	
+00B70000	1	bool	Cam::byte_B70000	
+00B70028	4	float	Camera::bbBottomZ	
+00B7002C	4	float	Camera::bbTopZ	
+00B70030	4	float	Camera::exactGroundHeight	
+00B70034	12	CVector	Camera::lastCalcCamPos	
+00B70048	1	bool	Camera::s_HandShakersSetUp	
+00B7004C	4	float	Cam::s_GroundFaultProtection	
+00B70144	1	bool	Clock::bClockHasBeenStored	
+00B70148	2	uint16	Clock::ms_Stored_nGameClockSeconds	
+00B7014A	1	uint8	Clock::ms_Stored_nGameClockMinutes	
+00B7014B	1	uint8	Clock::ms_Stored_nGameClockHours	
+00B7014C	1	uint8	Clock::ms_Stored_nGameClockDays	
+00B7014D	1	uint8	Clock::ms_Stored_nGameClockMonths	
+00B7014E	1	uint8	Clock::CurrentDay	
+00B70150	2	uint16	Clock::ms_nGameClockSeconds	
+00B70152	1	uint8	Clock::ms_nGameClockMinutes	
+00B70153	1	uint8	Clock::ms_nGameClockHours	
+00B70154	1	uint8	Clock::ms_nGameClockDays	
+00B70155	1	uint8	Clock::ms_nGameClockMonth	
+00B70158	4	uint32	Clock::ms_nLastClockTick	
+00B7015C	4	uint32	Clock::ms_nMillisecondsPerGameMinute	
+00B70198	0	CControllerConfigManager	ControllerConfigManager::ControlsManager	
+00B7147C	0	GxtChar[32]	ControllerConfigManager::NewStringWithNumber	
+00B714BC	0	GxtChar[50]	ControllerConfigManager::s_KeyName	temp value
+00B71510	352	char[352]	common::gString2	
+00B71670	352	char[352]	common::gString	
+00B71804	4	int32	Building::gBuildings	
+00B71808	4	int32	BoundingBox::numBBFailed	0xB71808
+00B71840	4	uint32	FileLoader::gAtomicModelId	
+00B71848	512	char[512]	FileLoader::ms_line	
+00B71A60	128	char[128]	FileMgr::ms_dirName	
+00B71AE0	128	char[128]	FileMgr::ms_rootDirName	
+00B71B68	1024	uint8[32][32]	CreepingFire::m_aFireStatus	
+00B71F80	0	CFireManager	FireManager::gFireManager	
+00B728E8	4	int32	Game::gameTxdSlot	
+00B728EC	32	char[32]	Game::aDatFile	
+00B7290C	4	int32	Game::currLevel	
+00B72910	1	uint8	Game::bMissionPackGame	
+00B72914	0	eAreaCodesS32	Game::currArea	
+00B72920	4	RwMatrix*	Game::m_pWorkingMatrix1	
+00B72924	4	RwMatrix*	Game::m_pWorkingMatrix2	
+00B72958	1	bool	Game::gbLARiots	
+00B72959	1	bool	Game::gbLARiots_NoPoliceCars	
+00B7295A	1	bool	Cam::s_DoRenderShadows	
+00B72978	0	CLoadMonitor	LoadMonitor::g_LoadMonitor	
+00B72C28	64	char[64]	Game::version_name	
+00B72C68	2	int16	app_game::version_number	
+00B72C6C	4	float	app::gHorZ	
+00B72CA0	4	RwRGBA	app::gColourTop	
+00B72CA4	4	RwRGBA	app::gColourBottom	
+00B72CB0	0	CKeyboardState	Pad::TempKeyState	
+00B72F20	0	CKeyboardState	Pad::OldKeyState	
+00B73190	0	CKeyboardState	Pad::NewKeyState	
+00B73400	1	char	Pad::padNumber	
+00B73401	1	char	Pad::byte_B73401	unused, unknown
+00B73402	1	bool	Pad::bInvertLook4Pad	
+00B73403	1	bool	Pad::byte_B73403	TODO: Find out what modifies this, as it has no value by default..
+00B73404	0	CMouseControllerState	Pad::TempMouseControllerState	
+00B73418	0	CMouseControllerState	Pad::NewMouseControllerState	
+00B7342C	0	CMouseControllerState	Pad::OldMouseControllerState	
+00B73458	0	CPad[MAX_PADS]	Pad::Pads	
+00B736F0	2	int16	Pad::oldfStickY	0
+00B736F4	2	int16	Pad::oldfStickY	0
+00B736F8	2	int16	Pad::oldfStickX	0
+00B736FC	2	int16	Pad::oldfStickX	0
+00B73700	2	int16	Pad::oldfStickX	0
+00B73704	2	int16	Pad::oldfStickX	0
+00B73708	4	int32	common::g_nNumIm3dDrawCalls	
+00B73710	0	std::array<CColPoint, 32>	Physical::colPoints	
+00B73720	12	CVector	Physical::fxDirection	
+00B73C98	0	std::array<CColPoint, 32>	Physical::colPoints	
+00B74238	4	int32	Matrix::numMatrices	
+00B74240	0	CMatrix	Matrix::gDummyMatrix	
+00B74288	0	CMatrixLinkList	MatrixLinkList::gMatrixList	
+00B74484	4	CPtrNodeSingleLinkPool*	Pools::ms_pPtrNodeSingleLinkPool	
+00B74488	4	CPtrNodeDoubleLinkPool*	Pools::ms_pPtrNodeDoubleLinkPool	
+00B7448C	4	CEntryInfoNodePool*	Pools::ms_pEntryInfoNodePool	
+00B74490	4	CPedPool*	Pools::ms_pPedPool	
+00B74494	4	CVehiclePool*	Pools::ms_pVehiclePool	
+00B74498	4	CBuildingPool*	Pools::ms_pBuildingPool	
+00B7449C	4	CObjectPool*	Pools::ms_pObjectPool	
+00B744A0	4	CDummyPool*	Pools::ms_pDummyPool	
+00B744A4	4	CColModelPool*	Pools::ms_pColModelPool	
+00B744A8	4	CTaskPool*	Pools::ms_pTaskPool	
+00B744AC	4	CEventPool*	Pools::ms_pEventPool	
+00B744B0	4	CPointRoutePool*	Pools::ms_pPointRoutePool	
+00B744B4	4	CPatrolRoutePool*	Pools::ms_pPatrolRoutePool	
+00B744B8	4	CNodeRoutePool*	Pools::ms_pNodeRoutePool	
+00B744BC	4	CTaskAllocatorPool*	Pools::ms_pTaskAllocatorPool	
+00B744C0	4	CPedIntelligencePool*	Pools::ms_pPedIntelligencePool	
+00B744C4	4	CPedAttractorPool*	Pools::ms_pPedAttractorPool	
+00B745BC	4	CQuadTreeNodePool*	QuadTreeNode::ms_pQuadTreeNodePool	
+00B745C0	1	bool	Renderer::ms_bRenderTunnels	
+00B745C1	1	bool	Renderer::ms_bRenderOutsideTunnels	
+00B745C4	4	uint32	Renderer::gnRendererModelRequestFlags	
+00B745CC	4	tRenderListEntry*	Renderer::ms_pLodDontRenderList	
+00B745D0	4	tRenderListEntry*	Renderer::ms_pLodRenderList	
+00B745D4	4	CVehicle*	Renderer::m_pFirstPersonVehicle	
+00B745D8	0	CEntity*[MAX_INVISIBLE_ENTITY_PTRS]	Renderer::ms_aInVisibleEntityPtrs	
+00B74830	0	CEntity*[MAX_VISIBLE_SUPERLOD_PTRS]	Renderer::ms_aVisibleSuperLodPtrs	
+00B748F8	0	CEntity*[MAX_VISIBLE_LOD_PTRS]	Renderer::ms_aVisibleLodPtrs	
+00B75898	0	CEntity*[MAX_VISIBLE_ENTITY_PTRS]	Renderer::ms_aVisibleEntityPtrs	
+00B76838	4	int32	Renderer::ms_nNoOfVisibleSuperLods	
+00B7683C	4	int32	Renderer::ms_nNoOfInVisibleEntities	
+00B76840	4	int32	Renderer::ms_nNoOfVisibleLods	
+00B76844	4	int32	Renderer::ms_nNoOfVisibleEntities	
+00B76848	4	float	Renderer::ms_fFarClipPlane	
+00B7684C	4	float	Renderer::ms_fCameraHeading	
+00B76850	1	bool	Renderer::m_loadingPriority	
+00B76851	1	bool	Renderer::ms_bInTheSky	
+00B76854	4	CEntity**	Renderer::gpOutEntitiesForGetObjectsInFrustum	
+00B76870	12	CVector	Renderer::ms_vecCameraPosition	
+00B7687C	12	CVector	Renderer::lastCameraForward	
+00B76888	12	CVector	Renderer::lastCameraPosition	
+00B76898	0	eControlledCrane	Ropes::PlayerControlsCrane	
+00B768B8	0	std::array<CRope, MAX_NUM_ROPES>	Ropes::aRopes	Access using CRopes::GetRope()
+00B781F8	4	uint32	Ropes::RopeIdCreationCounter	
+00B78200	0	std::array<tStatMessage, 128>	Stats::StatMessage	
+00B78A00	8	char[8]	Stats::LastMissionPassedName	
+00B78CC8	400	std::array<int32, 100>	Stats::TimesMissionAttempted	
+00B78E58	56	std::array<int32, 14>	Stats::FavoriteRadioStationList	
+00B78E90	128	std::array<int32, 32>	Stats::PedsKilledOfThisType	
+00B78F10	236	std::array<float, 59>	Stats::StatReactionValue	
+00B79000	892	std::array<int32, 223>	Stats::StatTypesInt	
+00B79380	328	std::array<float, 82>	Stats::StatTypesFloat	
+00B794CC	2	uint16	MenuManager::unk	
+00B794D0	4	uint32	Stats::TotalNumStatMessages	
+00B794D4	1	bool	Stats::bStatUpdateMessageDisplayed	
+00B794D8	4	uint32	Stats::m_SprintStaminaCounter	
+00B794DC	4	uint32	Stats::m_CycleStaminaCounter	
+00B794E0	4	uint32	Stats::m_CycleSkillCounter	
+00B794E4	4	uint32	Stats::m_SwimStaminaCounter	
+00B794E8	4	uint32	Stats::m_SwimUnderWaterCounter	
+00B794EC	4	uint32	Stats::m_DrivingCounter	
+00B794F0	4	uint32	Stats::m_FlyingCounter	
+00B794F4	4	uint32	Stats::m_BoatCounter	
+00B794F8	4	uint32	Stats::m_BikeCounter	
+00B794FC	4	uint32	Stats::m_FatCounter	
+00B79500	4	uint32	Stats::m_RunningCounter	
+00B79504	4	uint32	Stats::m_WeaponCounter	
+00B79508	4	uint32	Stats::m_DeathCounter	
+00B7950C	4	uint32	Stats::m_MaxHealthCounter	
+00B79510	4	uint32	Stats::m_AddToHealthCounter	
+00B79514	4	uint32	Stats::m_LastWeaponTypeFired	
+00B79538	0	SurfaceInfos_c	SurfaceInfos_c::g_surfaceInfos	
+00B79E30	4	float	TimeCycle::m_BrightnessAddedToAmbientBlue	
+00B79E34	4	float	TimeCycle::m_BrightnessAddedToAmbientGreen	
+00B79E38	4	float	TimeCycle::m_BrightnessAddedToAmbientRed	
+00B79E3C	4	float	TimeCycle::m_ExtraColourInter	
+00B79E40	4	int32	TimeCycle::m_ExtraColourWeatherType	
+00B79E44	4	int32	TimeCycle::m_ExtraColour	
+00B79E48	4	int32	TimeCycle::m_FogReduction	
+00B79E50	64	std::array<float, 16>	TimeCycle::m_fShadowDisplacementY	
+00B79E90	64	std::array<float, 16>	TimeCycle::m_fShadowDisplacementX	
+00B79ED0	64	std::array<float, 16>	TimeCycle::m_fShadowSideY	
+00B79F10	64	std::array<float, 16>	TimeCycle::m_fShadowSideX	
+00B79F50	64	std::array<float, 16>	TimeCycle::m_fShadowFrontY	
+00B79F90	64	std::array<float, 16>	TimeCycle::m_fShadowFrontX	
+00B79FD0	4	uint32	TimeCycle::m_CurrentStoredValue	
+00B79FD8	0	Colors<uint8>	TimeCycle::m_nDirectionalMult	
+00B7A090	0	Colors<uint8>	TimeCycle::m_nWaterFogAlpha	
+00B7A148	0	Colors<uint8>	TimeCycle::m_nHighLightMinIntensity	
+00B7A200	0	Colors<uint8>	TimeCycle::m_fCloudAlpha	
+00B7A2B8	0	Colors<uint8>	TimeCycle::m_fPostFx2Alpha	
+00B7A370	0	Colors<uint8>	TimeCycle::m_fPostFx2Blue	
+00B7A428	0	Colors<uint8>	TimeCycle::m_fPostFx2Green	
+00B7A4E0	0	Colors<uint8>	TimeCycle::m_fPostFx2Red	
+00B7A598	0	Colors<uint8>	TimeCycle::m_fPostFx1Alpha	
+00B7A650	0	Colors<uint8>	TimeCycle::m_fPostFx1Blue	
+00B7A708	0	Colors<uint8>	TimeCycle::m_fPostFx1Green	
+00B7A7C0	0	Colors<uint8>	TimeCycle::m_fPostFx1Red	
+00B7A878	0	Colors<uint8>	TimeCycle::m_fWaterAlpha	
+00B7A930	0	Colors<uint8>	TimeCycle::m_fWaterBlue	
+00B7A9E8	0	Colors<uint8>	TimeCycle::m_fWaterGreen	
+00B7AAA0	0	Colors<uint8>	TimeCycle::m_fWaterRed	
+00B7AB58	0	Colors<uint8>	TimeCycle::m_nFluffyCloudsBottomBlue	
+00B7AC10	0	Colors<uint8>	TimeCycle::m_nFluffyCloudsBottomGreen	
+00B7ACC8	0	Colors<uint8>	TimeCycle::m_nFluffyCloudsBottomRed	
+00B7AD80	0	Colors<uint8>	TimeCycle::m_nLowCloudsBlue	
+00B7AE38	0	Colors<uint8>	TimeCycle::m_nLowCloudsGreen	
+00B7AEF0	0	Colors<uint8>	TimeCycle::m_nLowCloudsRed	
+00B7AFA8	0	Colors<uint8>	TimeCycle::m_fLightsOnGroundBrightness	
+00B7B060	0	Colors<int16>	TimeCycle::m_fFogStart	
+00B7B1D0	0	Colors<int16>	TimeCycle::m_fFarClip	
+00B7B340	0	Colors<uint8>	TimeCycle::m_nPoleShadowStrength	
+00B7B3F8	0	Colors<uint8>	TimeCycle::m_nLightShadowStrength	
+00B7B4B0	0	Colors<uint8>	TimeCycle::m_nShadowStrength	
+00B7B568	0	Colors<int8>	TimeCycle::m_fSpriteBrightness	
+00B7B620	0	Colors<int8>	TimeCycle::m_fSpriteSize	
+00B7B6D8	0	Colors<int8>	TimeCycle::m_fSunSize	
+00B7B790	0	Colors<uint8>	TimeCycle::m_nSunCoronaBlue	
+00B7B848	0	Colors<uint8>	TimeCycle::m_nSunCoronaGreen	
+00B7B900	0	Colors<uint8>	TimeCycle::m_nSunCoronaRed	
+00B7B9B8	0	Colors<uint8>	TimeCycle::m_nSunCoreBlue	
+00B7BA70	0	Colors<uint8>	TimeCycle::m_nSunCoreGreen	
+00B7BB28	0	Colors<uint8>	TimeCycle::m_nSunCoreRed	
+00B7BBE0	0	Colors<uint8>	TimeCycle::m_nSkyBottomBlue	
+00B7BC98	0	Colors<uint8>	TimeCycle::m_nSkyBottomGreen	
+00B7BD50	0	Colors<uint8>	TimeCycle::m_nSkyBottomRed	
+00B7BE08	0	Colors<uint8>	TimeCycle::m_nSkyTopBlue	
+00B7BEC0	0	Colors<uint8>	TimeCycle::m_nSkyTopGreen	
+00B7BF78	0	Colors<uint8>	TimeCycle::m_nSkyTopRed	
+00B7C030	0	Colors<uint8>	TimeCycle::m_nAmbientBlue_Obj	
+00B7C0E8	0	Colors<uint8>	TimeCycle::m_nAmbientGreen_Obj	
+00B7C1A0	0	Colors<uint8>	TimeCycle::m_nAmbientRed_Obj	
+00B7C258	0	Colors<uint8>	TimeCycle::m_nAmbientBlue	
+00B7C310	0	Colors<uint8>	TimeCycle::m_nAmbientGreen	
+00B7C3C8	0	Colors<uint8>	TimeCycle::m_nAmbientRed	
+00B7C480	4	uint32	TimeCycle::m_NumBoxes	
+00B7C484	4	uint32	TimeCycle::m_bExtraColourOn	
+00B7C4A0	0	CColourSet	TimeCycle::m_CurrentColours	
+00B7C550	0	std::array<CTimeCycleBox, 20>	TimeCycle::m_aBoxes	
+00B7CA50	192	std::array<CVector, 16>	TimeCycle::m_VectorToSun	
+00B7CB10	4	RwRGBA	TimeCycle::m_BelowHorizonGrey	
+00B7CB14	12	CVector	TimeCycle::m_vecDirnLightToSun	
+00B7CB28	0	TimerFunction_t	Timer::ms_fnTimerFunction	Izzotop: Added in commit 50ce121c. That should be just timerDef.
+00B7CB2C	4	uint32	Timer::m_snTimerDivider	
+00B7CB30	8	uint64	Timer::m_snRenderPauseTime	
+00B7CB38	8	uint64	Timer::m_snRenderStartTime	
+00B7CB40	1	bool	Timer::m_sbEnableTimeDebug	
+00B7CB44	4	uint32	Timer::m_snRenderTimerPauseCount	
+00B7CB48	1	bool	Timer::m_CodePause	
+00B7CB49	1	bool	Timer::m_UserPause	
+00B7CB4C	4	uint32	Timer::m_FrameCounter	
+00B7CB50	4	float	Timer::game_FPS	
+00B7CB54	4	float	Timer::ms_fOldTimeStep	
+00B7CB58	4	float	Timer::ms_fTimeStepNonClipped	
+00B7CB5C	4	float	Timer::ms_fTimeStep	
+00B7CB60	4	float	Timer::ms_fSlowMotionScale	
+00B7CB64	4	float	Timer::ms_fTimeScale	
+00B7CB68	4	uint32	Timer::m_snPreviousTimeInMillisecondsNonClipped	
+00B7CB6C	4	uint32	Timer::m_snPPPPreviousTimeInMilliseconds	
+00B7CB70	4	uint32	Timer::m_snPPPreviousTimeInMilliseconds	
+00B7CB74	4	uint32	Timer::m_snPPreviousTimeInMilliseconds	
+00B7CB78	4	uint32	Timer::m_snPreviousTimeInMilliseconds	
+00B7CB7C	4	uint32	Timer::m_snTimeInMillisecondsPauseMode	
+00B7CB80	4	uint32	Timer::m_snTimeInMillisecondsNonClipped	
+00B7CB84	4	uint32	Timer::m_snTimeInMilliseconds	
+00B7CB88	1	bool	Timer::bSlowMotionActive	
+00B7CB89	1	bool	Timer::bSkipProcessThisFrame	
+00B7CB8C	1	bool	Wanted::UseNewsHeliInAdditionToPolice	
+00B7CD60	4	int32	World::ms_iProcessLineNumCrossings	
+00B7CD64	4	float	World::fWeaponSpreadRate	
+00B7CD68	4	CEntity*	World::pIgnoreEntity	
+00B7CD6C	1	bool	World::bSecondShift	
+00B7CD6D	1	bool	World::bProcessCutsceneOnly	
+00B7CD6E	1	bool	World::bForceProcessControl	
+00B7CD6F	1	bool	World::bIncludeBikers	
+00B7CD70	1	bool	World::bIncludeCarTyres	
+00B7CD71	1	bool	World::bIncludeDeadPeds	
+00B7CD72	1	bool	World::bNoMoreCollisionTorque	
+00B7CD73	1	bool	World::bDoingCarCollisions	
+00B7CD74	1	uint8	World::PlayerInFocus	
+00B7CD78	2	uint16	World::ms_nCurrentScanCode	
+00B7CD7C	4	uint32	World::FilledColPointIndex	
+00B7CD98	0	CPlayerInfo[MAX_PLAYERS]	World::Players	
+00B7D0B8	0	notsa::mdarray<CSector, MAX_SECTORS_Y, MAX_SECTORS_X>	World::ms_aSectors	
+00B992B8	0	notsa::mdarray<CRepeatSector, MAX_REPEAT_SECTORS_Y, MAX_REPEAT_SECTORS_X>	World::ms_aRepeatSectors	
+00B99EB8	0	notsa::mdarray<CPtrListSingleLink<CEntity*>, MAX_LOD_PTR_LISTS_Y, MAX_LOD_PTR_LISTS_X>	World::ms_aLodPtrLists	
+00B9ACC8	0	CPtrListDoubleLink<CPhysical*>	World::ms_listMovingEntityPtrs	
+00B9ACCC	0	CPtrListDoubleLink<CObject*>	World::ms_listObjectsWithControlCode	
+00B9ACD0	0	std::array<CColPoint, 32>	World::m_aTempColPts	
+00B9B250	0	std::array<CColPoint, 32>	World::gaTempSphereColPoints	
+00B9B7D0	4	CAccidentManager*	AccidentManager::gAccidentManager	
+00B9B7EC	1	bool	Localisation::nastyGame	
+00B9B7ED	1	bool	Localisation::germanGame	
+00B9B7EE	1	bool	Localisation::frenchGame	
+00B9B8F0	1	bool	PlayerInfo::s_bHungryMessageShown	
+00B9B8F1	1	int8	PlayerInfo::s_LastHungryState	
+00B9B8F2	1	uint8	PlayerInfo::s_lastTimeHungryStateProcessed	
+00B9B8F4	1	bool	PlayerInfo::s_lastTimeHungryStateProcessedInitialized	false
+00B9B8F8	0	notsa::mdarray<uint32, MAX_PLAYERS, CROSSHAIR_TRAIL_LENGTH>	PlayerInfo::s_CrossHairTrailTimes	
+00B9B920	0	notsa::mdarray<float, MAX_PLAYERS, CROSSHAIR_TRAIL_LENGTH>	PlayerInfo::s_CrossHairTrailY	
+00B9B948	0	notsa::mdarray<float, MAX_PLAYERS, CROSSHAIR_TRAIL_LENGTH>	PlayerInfo::s_CrossHairTrailX	
+00B9B9A8	0	CReference[MAX_NUM_REFERENCES]	References::aRefs	
+00BA1768	4	CReference*	References::pEmptyList	
+00BA1788	0	COnscreenTimer	UserDisplay::OnscnTimer	
+00BA18F4	0	CPlaceName	UserDisplay::PlaceName	
+00BA18FC	0	CCurrentVehicle	UserDisplay::CurrentVehicle	
+00BA1900	2	int16	TheZones::TotalNumberOfMapZones	Map zones
+00BA1908	0	std::array<CZone, 39>	TheZones::MapZoneArray	
+00BA1DE8	2	int16	TheZones::TotalNumberOfZoneInfos	
+00BA1DF0	0	std::array<CZoneInfo, 380>	TheZones::ZoneInfoArray	
+00BA372C	4	int32	TheZones::ZonesRevealed	Number of explored territories
+00BA3730	0	notsa::mdarray<bool, 10, 10>	TheZones::ZonesVisited	Explored territories. Count: 100
+00BA3794	2	int16	TheZones::TotalNumberOfNavigationZones	Info zones
+00BA3798	0	std::array<CZone, 380>	TheZones::NavigationZoneArray	
+00BA6718	4	eLevelName	TheZones::m_CurrLevel	
+00BA6728	1	bool	Camera::gbModelViewer	
+00BA6744	1	bool	MenuManager::bInvertMouseX	
+00BA6745	1	bool	MenuManager::bInvertMouseY	
+00BA6748	0	CMenuManager	MenuManager::FrontEndMenuManager	
+00BA82D8	8	std::array<CMenuSystem::Menu*, 2>	MenuSystem::MenuNumber	
+00BA82E0	0	std::array<bool, CMenuSystem::MENU_COUNT>	MenuSystem::MenuInUse	
+00BA82E2	1	int8	MenuSystem::CurrentMenuInUse	
+00BA82E3	1	uint8	MenuSystem::num_menus_in_use	OG name
+00BA8300	0	eAirstripLocation	Radar::airstrip_location	current airstrip index in airstrip_table
+00BA8304	4	int32	Radar::airstrip_blip	blip handle
+00BA8308	4	float	Radar::cachedCos	
+00BA830C	4	float	Radar::cachedSin	
+00BA8310	4	float	Radar::m_fRadarOrientation	
+00BA8314	4	float	Radar::m_radarRange	2990.0 by default
+00BA8318	0	std::array<int16, MAX_RADAR_TRACES>	Radar::MapLegendList	do not convert int16 to eRadarSprite, they have different sizes.
+00BA8478	0	std::array<std::array<int32, MAX_RADAR_WIDTH_TILES>, MAX_RADAR_HEIGHT_TILES>	Radar::gRadarTextures	
+00BA86B8	2	uint16	Radar::MapLegendCounter	num icons in legend
+00BA86D4	24	std::array<CRGBA, 6>	Radar::ArrowBlipColour	
+00BA86F0	0	std::array<tRadarTrace, MAX_RADAR_TRACES>	Radar::ms_RadarTrace	
+00BAA248	8	CVector2D	Radar::vec2DRadarOrigin	
+00BAA250	0	std::array<CSprite2d, MAX_RADAR_SPRITES>	Radar::RadarBlipSprites	
+00BAA350	0	eRadarTraceHeight	Radar::legendTraceHeight	= eRadarTraceHeight::RADAR_TRACE_LOW;
+00BAA354	4	uint32	Radar::legendTraceTimer	= CTimer::GetTimeInMS();
+00BAA358	4	uint32	Radar::mapYouAreHereTimer	
+00BAA35C	0	CRect	Radar::g_RadarGangOverlay	
+00BAA36C	4	uint32	Radar::g_RadarGangResetOverlay	bool?
+00BAA388	2	int16	Hud::TimerMainCounterHideState	
+00BAA38A	1	bool	Hud::TimerMainCounterWasDisplayed	
+00BAA38C	8	std::array<int16, 4>	Hud::TimerCounterHideState	
+00BAA394	8	std::array<int16, 4>	Hud::TimerCounterWasDisplayed	
+00BAA398	4	float	Hud::OddJob2OffTimer	
+00BAA39C	4	float	Hud::OddJob2XOffset	
+00BAA3A0	2	uint16	Hud::OddJob2Timer	
+00BAA3A4	0	float[NUM_MESSAGE_STYLES]	Hud::BigMessageAlpha	
+00BAA3C0	0	float[NUM_MESSAGE_STYLES]	Hud::BigMessageInUse	
+00BAA3DC	0	float[NUM_MESSAGE_STYLES]	Hud::BigMessageX	
+00BAA3F8	1	bool	Hud::bScriptDontDisplayAreaName	
+00BAA3F9	1	bool	Hud::bScriptDontDisplayVehicleName	
+00BAA3FA	1	bool	Hud::bScriptForceDisplayWithCounters	
+00BAA3FB	1	bool	Hud::bScriptDontDisplayRadar	
+00BAA3FC	4	int32	Hud::m_LastBreathTime	
+00BAA400	1	bool	Hud::bDrawClock	
+00BAA404	4	uint32	Hud::m_WeaponState	
+00BAA408	4	uint32	Hud::m_WeaponFadeTimer	
+00BAA40C	4	uint32	Hud::m_WeaponTimer	
+00BAA410	4	uint32	Hud::m_LastWeapon	
+00BAA414	4	uint32	Hud::m_WantedState	
+00BAA418	4	uint32	Hud::m_WantedFadeTimer	
+00BAA41C	4	uint32	Hud::m_WantedTimer	
+00BAA420	4	uint32	Hud::m_LastWanted	
+00BAA424	4	uint32	Hud::m_DisplayScoreState	
+00BAA428	4	uint32	Hud::m_DisplayScoreFadeTimer	
+00BAA42C	4	uint32	Hud::m_DisplayScoreTimer	
+00BAA430	4	uint32	Hud::m_LastDisplayScore	
+00BAA434	4	uint32	Hud::m_EnergyLostState	
+00BAA438	4	uint32	Hud::m_EnergyLostFadeTimer	
+00BAA43C	4	uint32	Hud::m_EnergyLostTimer	
+00BAA440	4	uint32	Hud::m_LastTimeEnergyLost	
+00BAA444	4	const GxtChar*	Hud::m_pVehicleNameToPrint	
+00BAA448	0	eNameState	Hud::m_VehicleState	
+00BAA44C	4	int32	Hud::m_VehicleFadeTimer	
+00BAA450	4	int32	Hud::m_VehicleNameTimer	
+00BAA454	4	const GxtChar*	Hud::m_pLastVehicleName	
+00BAA458	4	const GxtChar*	Hud::m_pVehicleName	
+00BAA45C	1	bool	Hud::m_bDraw3dMarkers	
+00BAA45D	1	bool	Hud::m_Wants_To_Draw_Hud	
+00BAA460	4	float	Hud::m_fHelpMessageTime	in seconds
+00BAA464	1	bool	Hud::m_bHelpMessagePermanent	
+00BAA468	4	float	Hud::m_fHelpMessageStatUpdateValue	
+00BAA46C	2	uint16	Hud::m_nHelpMessageMaxStatValue	
+00BAA470	2	uint16	Hud::m_nHelpMessageStatId	
+00BAA472	1	bool	Hud::m_bHelpMessageQuick	
+00BAA474	4	int32	Hud::m_nHelpMessageState	
+00BAA478	4	uint32	Hud::m_nHelpMessageFadeTimer	
+00BAA47C	4	uint32	Hud::m_nHelpMessageTimer	
+00BAA480	0	GxtChar[400]	Hud::m_pHelpMessageToPrint	
+00BAA610	0	GxtChar[400]	Hud::m_pLastHelpMessage	
+00BAA7A0	0	GxtChar[400]	Hud::m_pHelpMessage	
+00BAA930	0	eNameState	Hud::m_ZoneState	
+00BAA934	4	int32	Hud::m_ZoneFadeTimer	
+00BAA938	4	uint32	Hud::m_ZoneNameTimer	
+00BAA940	0	GxtChar[NUM_MESSAGE_STYLES][BIG_MESSAGE_SIZE]	Hud::LastBigMessage	
+00BAACC0	0	GxtChar[NUM_MESSAGE_STYLES][BIG_MESSAGE_SIZE]	Hud::m_BigMessage	
+00BAB040	0	GxtChar[400]	Hud::m_Message	
+00BAB1D0	4	const GxtChar*	Hud::m_ZoneToPrint	
+00BAB1D4	4	const GxtChar*	Hud::m_pLastZoneName	
+00BAB1D8	4	const GxtChar*	Hud::m_pZoneName	
+00BAB1DC	0	eHudItem	Hud::m_ItemToFlash	
+00BAB1DE	1	bool	Hud::bDrawingVitalStats	
+00BAB1E0	2	uint16	Hud::OddJob2On	
+00BAB1FC	0	std::array<CSprite2d, 6>	Hud::Sprites	
+00BAB229	1	bool	Hud::HelpTripSkipShown	
+00BAB22C	0	CHudColours	HudColours::HudColour	
+00BAB268	16	char[16]	LoadingScreen::m_PopUpMessage	
+00BAB278	0	GxtChar[80]	LoadingScreen::m_LoadingGxtMsg2	
+00BAB2C8	0	GxtChar[80]	LoadingScreen::m_LoadingGxtMsg1	
+00BAB318	1	bool	LoadingScreen::m_bActive	
+00BAB319	1	bool	LoadingScreen::m_bWantToPause	unused
+00BAB31A	1	bool	LoadingScreen::m_bPaused	unused
+00BAB31C	1	bool	LoadingScreen::m_bFading	
+00BAB31D	1	bool	LoadingScreen::m_bLegalScreen	
+00BAB31E	1	bool	LoadingScreen::m_bFadeInNextSplashFromBlack	
+00BAB31F	1	bool	LoadingScreen::m_bFadeOutCurrSplashToBlack	
+00BAB320	1	uint8	LoadingScreen::m_FadeAlpha	
+00BAB324	4	float	LoadingScreen::m_StartFadeTime	
+00BAB328	4	float	LoadingScreen::m_ClockTimeOnPause	unused
+00BAB32C	4	float	LoadingScreen::m_PauseTime	second
+00BAB330	4	float	LoadingScreen::m_PercentLoaded	
+00BAB334	4	float	LoadingScreen::m_TimeStartedLoading	unused
+00BAB338	4	float	LoadingScreen::m_TimeBarAppeared	
+00BAB33C	1	bool	LoadingScreen::m_bSignalDelete	unused
+00BAB33D	1	bool	LoadingScreen::m_bReadyToDelete	
+00BAB340	4	float	LoadingScreen::m_timeSinceLastScreen	
+00BAB35C	0	std::array<CSprite2d, +eDisplayedSplash::COUNT>	LoadingScreen::m_aSplashes	
+00BAB378	4	uint32	FurnitureManager_c::g_currFurnitureId	
+00BAB37C	4	uint32	FurnitureManager_c::g_currSubGroupId	
+00BAB380	0	FurnitureManager_c	FurnitureManager_c::g_furnitureMan	
+00BAD3F8	0	std::array<FurnitureSubGroup_c, 128>	FurnitureManager_c::g_subGroupStore	
+00BAF670	0	InteriorManager_c	InteriorManager_c::g_interiorMan	
+00BB4238	4	int32	BreakablePlugin::g_BreakablePlugin	
+00BB4240	0	BreakManager_c	BreakManager_c::g_breakMan	
+00BB4A70	2	uint16	Object::nNoTempObjects	
+00BB4A72	1	bool	Object::bArea51SamSiteDisabled	
+00BB4A90	0	CObjectData[NUM_OBJECT_INFOS]	ObjectData::ms_aObjectInfo	
+00BB7CB0	0	ProcObjectMan_c	ProcObjectMan::g_procObjMan	
+00BBC8C8	0	notsa::mdarray<int16, 10, 64>	ClothesBuilder::gBoneIndices	
+00BBCDC8	0	CDirectory::DirectoryInfo	ClothesBuilder::playerImgEntries	
+00BC1290	0	COctTreeBase	OctTreeBase::gOctTreeBase	
+00BC12C0	0	CDirectory	ClothesBuilder::playerImg	
+00BC12D0	4	uint32	ClothesBuilder::defaultTxdIdx	
+00BC12D8	4	COctTree*	OctTree::gpTmpOctTree	
+00BC12DC	1	bool	OctTree::ms_bFailed	
+00BC12E0	4	uint32	OctTree::ms_level	
+00BC12E4	0	COctTreePool	OctTree::ms_octTreePool	
+00BC12F8	4	int32	Clothes::ms_clothesImageId	
+00BC12FC	4	uint32	Clothes::ms_numRuleTags	
+00BC1300	2400	std::array<uint32, 600>	Clothes::ms_clothesRules	
+00BC1C78	0	CPedClothesDesc	Clothes::PlayerClothes	
+00BC1CF8	1	bool	CutsceneMgr::g_bCutSceneFinishing	
+00BC1D68	4	float	CutsceneMgr::m_fPrevCarDensity	
+00BC1D6C	4	float	CutsceneMgr::m_fPrevPedDensity	
+00BC1D70	0	std::array<tCutsceneParticleEffect, 8>	CutsceneMgr::ms_pParticleEffects	
+00BC20D0	0	std::array<tCutsceneRemoval, 50>	CutsceneMgr::ms_crToHideItems	
+00BC2968	200	std::array<CEntity*, 50>	CutsceneMgr::ms_pHiddenEntities	
+00BC2A30	4	int32	CutsceneMgr::ms_numAttachObjectToBones	
+00BC2A34	50	std::array<char, 50>	CutsceneMgr::ms_bRepeatObject	
+00BC2A68	0	std::array<tCutsceneAttachment, 50>	CutsceneMgr::ms_iAttachObjectToBone	
+00BC2CC0	256	std::array<char[32], 8>	CutsceneMgr::ms_aUncompressedCutsceneAnims	
+00BC2DC0	256	std::array<int32, 64>	CutsceneMgr::ms_iTextDuration	
+00BC2EC0	256	std::array<int32, 64>	CutsceneMgr::ms_iTextStartTime	
+00BC2FC0	512	std::array<char[8], 64>	CutsceneMgr::ms_cTextOutput	
+00BC31C0	0	std::array<eModelID, 50>	CutsceneMgr::ms_iModelIndex	
+00BC3288	1600	std::array<char[32], 50>	CutsceneMgr::ms_cLoadAnimName	
+00BC38C8	1600	std::array<char[32], 50>	CutsceneMgr::ms_cLoadObjectName	
+00BC3F08	4	float	CutsceneMgr::ms_cutsceneTimerS	In seconds
+00BC3F0C	8	char[8]	CutsceneMgr::ms_cutsceneName	
+00BC3F18	200	std::array<CCutsceneObject*, 50>	CutsceneMgr::ms_pCutsceneObjects	
+00BC3FE0	0	PlayStatus	CutsceneMgr::ms_cutscenePlayStatus	
+00BC3FE4	4	int32	CutsceneMgr::ms_numCutsceneObjs	
+00BC3FE8	4	int32	CutsceneMgr::ms_numLoadObjectNames	
+00BC3FEC	4	int32	CutsceneMgr::ms_numTextOutput	
+00BC3FF0	4	int32	CutsceneMgr::ms_currTextOutput	
+00BC3FF4	4	uint32	CutsceneMgr::ms_numUncompressedCutsceneAnims	
+00BC3FF8	4	uint32	CutsceneMgr::ms_iNumHiddenEntities	
+00BC3FFC	4	uint32	CutsceneMgr::ms_iNumParticleEffects	
+00BC4000	4	int32	CutsceneMgr::m_PrevExtraColour	
+00BC4004	1	bool	CutsceneMgr::m_PrevExtraColourOn	
+00BC4005	1	bool	CutsceneMgr::m_bDontClearZone	
+00BC4006	1	bool	CutsceneMgr::dataFileLoaded	
+00BC4020	0	CAnimBlendAssocGroup	CutsceneMgr::ms_cutsceneAssociations	
+00BC4034	12	CVector	CutsceneMgr::ms_cutsceneOffset	
+00BC4040	0	uint32[NUM_CUTSCENE_VEHS]	CutsceneObject::anHashKeys	
+00BC4058	1	bool	CutsceneObject::bCarPipeAtomicsInitialized	false
+00BC4090	4	CColAccelColBound*	ColAccel::m_colBounds	
+00BC4094	4	IplDef*	ColAccel::m_iplDefs	
+00BC4098	4	int32*	ColAccel::m_iSectionSize	
+00BC409C	4	int32	ColAccel::m_iCachingColSize	
+00BC40A0	0	eColAccelState	ColAccel::m_iCacheState	
+00BC40A4	4	CColAccelColEntry*	ColAccel::mp_caccColItems	
+00BC40A8	4	int32	ColAccel::m_iNumColItems	
+00BC40AC	4	CColAccelIPLEntry*	ColAccel::mp_caccIPLItems	
+00BC40B0	4	int32	ColAccel::m_iNumIPLItems	
+00BC40B4	4	int32	ColAccel::m_iNumSections	
+00BC40B8	4	int32	ColAccel::m_iNumColBounds	
+00BC40D8	0	uint8[0x8000]	FileLoader::buffer	32 kB
+00BCC0D8	4	uint32	IplStore::gNumLoadedBuildings	
+00BCC0E0	0	std::array<CEntity*, 4'096>	IplStore::gpLoadedBuildings	
+00BD00F8	4	int8*	AEAudioEntity::m_pAudioEventVolumes	Use `GetDefaultVolume` to access!
+00BD0114	0	rwD3D9DeviceRestoreCallBack	Game::s_PrevD3DDeviceRestoreCallback	
+00BD0160	4	CRGBA*	JPegCompress::g_JpegDecodingToRaster	
+00BD0170	4	uint8*	JPegCompress::g_JpegScan	
+00BD0B70	4	size_t	JPegCompress::g_ScreenshotFilePointer	
+00BD0B78	0	std::array<uint8, 204'800>	JPegCompress::g_ScreenshotFileBuf	
+00C02B78	4	uint8**	JPegCompress::Buffer	
+00C02B7C	4	size_t	JPegCompress::BufferSize	
+00C02B80	4	size_t	JPegCompress::TotalProcessed	
+00C02BD0	0	RwTexture*[NUM_DIRT_TEXTURES]	CarFXRenderer::ms_aDirtTextures	
+00C02C14	4	uint32	CustomBuildingDNPipeline::s_Magic1	
+00C02C18	4	uint32	CustomBuildingDNPipeline::s_Magic2	
+00C02C1C	4	RxPipeline*	CustomBuildingDNPipeline::ObjPipeline	
+00C02C68	4	RxPipeline*	CustomBuildingPipeline::ObjPipeline	
+00C02CB0	0	D3DLIGHT9	CustomCarEnvMapPipeline::g_GameLight	
+00C02D18	0	CustomEnvMapPipeMaterialData	CustomCarEnvMapPipeline::fakeEnvMapPipeMatData	
+00C02D24	4	RxPipeline*	CustomCarEnvMapPipeline::ObjPipeline	
+00C02D28	4	CustomEnvMapPipeMaterialDataPool*	CustomCarEnvMapPipeline::m_gEnvMapPipeMatDataPool	
+00C02D2C	4	CustomEnvMapPipeAtomicDataPool*	CustomCarEnvMapPipeline::m_gEnvMapPipeAtmDataPool	
+00C02D30	4	CustomSpecMapPipeMaterialDataPool*	CustomCarEnvMapPipeline::m_gSpecMapPipeMatDataPool	
+00C02DB8	4	float	GrassRenderer::m_windBending	
+00C02DBC	4	float	GrassRenderer::m_closeDist	
+00C02DC0	4	RwTexture*	PPTriPlantBuffer::RenderGrassTexture	
+00C02DDC	12	CVector	GrassRenderer::m_vecCameraPos	
+00C02DE8	0	CPPTriPlantBuffer	GrassRenderer::gTriPlantBuf	
+00C03980	2	int16	PlantMgr::m_scanCode	
+00C03984	4	CPlantLocTri*	PlantMgr::m_UnusedLocTriListHead	
+00C03988	16	CPlantLocTri*[4]	PlantMgr::m_CloseLocTriListHead	
+00C03998	4	CPlantColEntEntry*	PlantMgr::m_UnusedColEntListHead	
+00C0399C	4	CPlantColEntEntry*	PlantMgr::m_CloseColEntListHead	
+00C039A0	64	RwTexture*[4][4]	PlantMgr::PC_PlantTextureTab	
+00C039E0	16	RwTexture**[4]	PlantMgr::grassTexturesPtr	
+00C039F0	64	RpAtomic*[4][4]	PlantMgr::PC_PlantModelsTab	
+00C03A30	16	RpAtomic*[4]	PlantMgr::grassModelsPtr	
+00C03A44	4	CRGBA	PlantMgr::m_AmbientColor	
+00C03A48	0	CPlantLocTri[MAX_NUM_PLANT_TRIANGLES]	PlantMgr::m_LocTrisTab	
+00C08E48	0	CPlantColEntEntry[MAX_NUM_PROC_OBJECTS]	PlantMgr::m_ColEntCacheTab	
+00C09168	2	uint16	PlantMgr::RandomSeed	
+00C0916C	4	uint32	PlantMgr::calculateTimer	
+00C09170	1	int8	PlantMgr::nLocTriSkipCounter	
+00C09171	1	int8	PlantMgr::nUpdateEntCache	
+00C09174	4	RwTexture*	PlantMgr::tex_gras07Si	
+00C091E0	10	std::array<bool, 10>	Gangs::GangAttackWithCops	
+00C091F0	0	std::array<CGangInfo, 10>	Gangs::Gang	
+00C0985C	0	SArray<CTask*>	PedAttractor::ms_tasks	
+00C0986C	0	SArray<CVector>	PedShelterAttractor::ms_displacements	
+00C098D0	16	std::array<uint16, 8>	PedGroups::ScriptReferenceIndex	
+00C098E0	8	std::array<char, 8>	PedGroups::ms_activeGroups	
+00C098E8	1	bool	PedGroups::ms_bIsPlayerOnAMission	
+00C098EC	4	uint32	PedGroups::ms_iNoOfPlayerKills	
+00C09908	0	CPedGroupDefaultTaskAllocatorFollowAnyMeans	PedGroupDefaultTaskAllocators::ms_FollowAnyMeansAllocator	
+00C0990C	0	CPedGroupDefaultTaskAllocatorFollowLimited	PedGroupDefaultTaskAllocators::ms_FollowLimitedAllocator	
+00C09910	0	CPedGroupDefaultTaskAllocatorStandStill	PedGroupDefaultTaskAllocators::ms_StandStillAllocator	
+00C09914	0	CPedGroupDefaultTaskAllocatorChat	PedGroupDefaultTaskAllocators::ms_ChatAllocator	
+00C09918	0	CPedGroupDefaultTaskAllocatorRandom	PedGroupDefaultTaskAllocators::ms_RandomAllocator	
+00C0991C	0	CPedGroupDefaultTaskAllocatorSitInLeaderCar	PedGroupDefaultTaskAllocators::ms_SitInLeaderCarAllocator	
+00C09920	0	std::array<CPedGroup, 8>	PedGroups::ms_groups	
+00C0AFF4	0	std::array<uint16, NUM_TYPES>	DecisionMakerTypes::ScriptReferenceIndex	
+00C0B01C	0	std::array<bool, NUM_TYPES>	DecisionMakerTypes::m_IsActive	
+00C0B034	4	float	EventScanner::ms_fThresholdDotProduct	
+00C0B038	4	uint32	EventScanner::m_sDeadPedWalkingTimer	
+00C0B058	0	CInterestingEvents	InterestingEvents::g_InterestingEvents	
+00C0B1E8	0	CPedScriptedTaskRecordData[TOTAL_SCRIPTED_TASKS]	PedScriptedTaskRecord::ms_scriptedTasks	
+00C0BBE8	4	CAcquaintance*	PedType::ms_apPedTypes	
+00C0BBEC	4	CPedStat*	PedStats::ms_apPedStats	
+00C0BC08	7	std::array<bool, 7>	PlayerPed::abTempNeverLeavesGroup	
+00C0BC10	4	int32	PlayerPed::gPlayIdlesAnimBlockIndex	
+00C0BC15	1	bool	PlayerPed::bHasDisplayedPlayerQuitEnterCarHelpText	
+00C0BC30	4	float	PopCycle::m_NumOther_Cars	
+00C0BC34	4	float	PopCycle::m_NumCops_Cars	
+00C0BC38	4	float	PopCycle::m_NumGangs_Cars	
+00C0BC3C	4	float	PopCycle::m_NumDealers_Cars	
+00C0BC40	4	float	PopCycle::m_NumOther_Peds	
+00C0BC44	4	float	PopCycle::m_NumCops_Peds	
+00C0BC48	4	float	PopCycle::m_NumGangs_Peds	
+00C0BC4C	4	float	PopCycle::m_fPercOther	
+00C0BC50	4	float	PopCycle::m_fPercCops	
+00C0BC54	4	float	PopCycle::m_fPercGangs	
+00C0BC58	4	float	PopCycle::m_fPercDealers	
+00C0BC5C	1	bool	PopCycle::m_bCurrentZoneIsGangArea	
+00C0BC60	4	float	PopCycle::m_fCurrentZoneDodgyness	
+00C0BC64	4	CZone*	PopCycle::m_pCurrZone	
+00C0BC68	4	CZoneInfo*	PopCycle::m_pCurrZoneInfo	
+00C0BC6C	4	int32	PopCycle::m_nCurrentZoneType	
+00C0BC70	4	int32	PopCycle::m_nCurrentTimeOfWeek	
+00C0BC74	4	int32	PopCycle::m_nCurrentTimeIndex	
+00C0BC78	0	uint8[24 / PERC_DATA_TIME_RESOLUTION_HR][2 /*weekday or weekend*/][(uint32)(eZonePopulationType::COUNT)][POPCYCLE_TOTAL_GROUP_PERCS]	PopCycle::m_nPercTypeGroup	
+00C0DE38	0	PercDataArray	PopCycle::m_nPercOther	
+00C0E018	0	PercDataArray	PopCycle::m_nPercCops	
+00C0E1F8	0	PercDataArray	PopCycle::m_nPercGang	
+00C0E3D8	0	PercDataArray	PopCycle::m_nPercDealers	
+00C0E5B8	0	PercDataArray	PopCycle::m_nMaxNumCars	
+00C0E798	0	PercDataArray	PopCycle::m_nMaxNumPeds	
+00C0E978	4	float	PopCycle::m_NumDealers_Peds	
+00C0E998	0	CLoadedCarGroup	Population::m_LoadedBoats	
+00C0E9C8	0	CLoadedCarGroup	Population::m_InAppropriateLoadedCars	
+00C0E9F8	0	CLoadedCarGroup	Population::m_AppropriateLoadedCars	
+00C0EA28	0	std::array<CLoadedCarGroup, 10>	Population::m_LoadedGangCars	
+00C0EC22	1	bool	Population::bZoneChangeHasHappened	
+00C0EC23	1	uint8	Population::m_CountDownToPedsAtStart	
+00C0EC24	4	uint32	Population::ms_nTotalMissionPeds	
+00C0EC28	4	uint32	Population::ms_nTotalPeds	
+00C0EC2C	4	uint32	Population::ms_nTotalGangPeds	
+00C0EC30	4	uint32	Population::ms_nTotalCivPeds	
+00C0EC34	4	uint32	Population::ms_nTotalCarPassengerPeds	
+00C0EC38	4	uint32	Population::ms_nNumDealers	
+00C0EC3C	0	std::array<uint32, TOTAL_GANGS>	Population::ms_nNumGang	
+00C0EC64	4	uint32	Population::ms_nNumEmergency	
+00C0EC68	4	uint32	Population::ms_nNumCop	
+00C0EC6C	4	uint32	Population::ms_nNumCivFemale	
+00C0EC70	4	uint32	Population::ms_nNumCivMale	
+00C0EC78	0	std::array<uint16, (size_t)(POPCYCLE_TOTAL_CARGROUPS)>	Population::m_nNumCarsInGroup	
+00C0ECC0	0	std::array<uint16, (size_t)(POPCYCLE_TOTAL_PEDGROUPS)>	Population::m_nNumPedsInGroup	
+00C0ED38	0	notsa::mdarray<int16, (size_t)(POPCYCLE_TOTAL_CARGROUPS), 23>	Population::m_CarGroups	
+00C0F358	0	notsa::mdarray<int16, (size_t)(POPCYCLE_TOTAL_PEDGROUPS), 21>	Population::m_PedGroups	
+00C0FCB2	1	bool	Population::m_bDontCreateRandomGangMembers	
+00C0FCB3	1	bool	Population::m_bOnlyCreateRandomGangMembers	
+00C0FCB4	1	bool	Population::m_bDontCreateRandomCops	
+00C0FCB5	1	bool	Population::m_bMoreCarsAndFewerPeds	
+00C0FCB6	1	bool	Population::bInPoliceStation	
+00C0FCB8	4	uint32	Population::NumMiamiViceCops	
+00C0FCBC	4	uint32	Population::CurrentWorldZone	
+00C10820	0	BoneNodeManager_c	BoneNodeManager::g_boneNodeMan	
+00C15448	0	IKChainManager_c	IKChainManager::g_ikChainMan	
+00C15F60	104	char[104]	GenericGameStorage::ms_LoadFileNameWithPath	
+00C15FC8	104	char[104]	GenericGameStorage::ms_LoadFileName	
+00C16030	0	char[MAX_PATH]	GenericGameStorage::ms_SaveFileNameJustSaved	
+00C16134	4	uint32	GenericGameStorage::ms_CheckSum	
+00C16138	0	std::array<tSlotSaveDate, MAX_SAVEGAME_SLOTS>	GenericGameStorage::ms_SlotSaveDate	
+00C16368	0	std::array<tSlotFileName, MAX_SAVEGAME_SLOTS>	GenericGameStorage::ms_SlotFileName	
+00C16DB8	256	char[256]	GenericGameStorage::ms_SaveFileName	
+00C16EBC	0	std::array<eSlotState, MAX_SAVEGAME_SLOTS>	GenericGameStorage::ms_Slots	
+00C16EDC	1	bool	Draw::JustLoadedDontFadeInYet	
+00C16EDD	1	bool	Draw::StillToFadeOut	
+00C16EE0	4	uint32	Draw::FadeTimer	
+00C16EE8	4	uint8*	GenericGameStorage::ms_WorkBuffer	
+00C16EEC	4	int32	GenericGameStorage::ms_WorkBufferPos	
+00C16EF0	4	FILE*	GenericGameStorage::ms_FileHandle	
+00C16EF4	4	uint32	GenericGameStorage::ms_FilePos	
+00C16EF8	4	uint32	GenericGameStorage::ms_FileSize	
+00C16EFC	1	bool	GenericGameStorage::ms_bFailed	
+00C16EFD	1	bool	GenericGameStorage::ms_bLoading	
+00C16F18	0	char[MAX_PATH]	C_PcSave::DefaultPCSaveFileName	
+00C17034	0	C_PcSave	C_PcSave::s_PcSaveHelper	
+00C17038	0	CScene	Scene::Scene	
+00C17040	0	RsGlobalType	RenderWare::RsGlobal	
+00C1707C	4	PresetView*	preset_view::PresetViews	
+00C17080	4	int32	preset_view::NumPresetViews	
+00C17084	4	CPlayerRelationshipRecorder*	PlayerRelationshipRecorder::g_sPlayerRelationshipRecorder	
+00C170D0	0	std::array<CMeleeInfo, MELEE_COMBO_NUM - MELEE_COMBO_UNARMED_1>	TaskSimpleFight::m_aComboData	One for each combo in `melee.dat`, `MELEE_COMBO_UNARMED_1` being the first
+00C177D0	84	std::array<CVector, 7>	TaskSimpleFight::m_aHitOffset	
+00C17824	0	std::array<CColModel, 2>	Game::col1	
+00C17898	0	bool[NUM_SEQUENCES]	TaskSequences::ms_bIsOpened	
+00C178F0	0	CTaskComplexSequence[NUM_SEQUENCES]	TaskSequences::ms_taskSequence	
+00C188F0	0	CScriptedBrainTaskEntry[TOTAL_SCRIPTED_BRAIN_TASK_ENTRIES]	ScriptedBrainTaskStore::ms_entries	
+00C18C20	1	bool	CarEnterExit::ms_bPedOffsetsCalculated	
+00C18C3C	12	CVector	CarEnterExit::ms_vecPedGetUpAnimOffset	
+00C18C48	12	CVector	CarEnterExit::ms_vecPedQuickDraggedOutCarAnimOffset	
+00C18C54	12	CVector	CarEnterExit::ms_vecPedBedLAnimOffset	
+00C18C60	12	CVector	CarEnterExit::ms_vecPedBedRAnimOffset	
+00C18C6C	12	CVector	CarEnterExit::ms_vecPedDeskAnimOffset	
+00C18C78	12	CVector	CarEnterExit::ms_vecPedChairAnimOffset	
+00C18D48	4	float	TaskSimpleGoTo::ms_fLookAtThresholdDotProduct	
+00C18F98	0	std::array<CColPoint, 32>	TaskSimpleGetUp::m_aColPoints	
+00C19518	0	CColModel	TaskSimpleClimb::ms_ClimbColModel	
+00C19548	0	CColModel	TaskSimpleClimb::ms_StandUpColModel	
+00C19578	0	CColModel	TaskSimpleClimb::ms_VaultColModel	
+00C195A8	0	CColModel	TaskSimpleClimb::ms_FindEdgeColModel	
+00C19664	4	uint32	TaskSimplePlayerOnFoot::gLastTouchTimeDelta	
+00C196E8	0	Offsets	TaskComplexFollowLeaderInFormation::ms_offsets	
+00C197A4	4	uint32	Cover::m_NumPoints	
+00C197C8	0	std::array<CCoverPoint, 100>	Cover::m_Points	
+00C1A2B8	0	CPtrListDoubleLink<CBuilding*>	Cover::m_ListOfProcessedBuildings	
+00C1A570	0	std::array<tPreviousBrief, 20>	Messages::PreviousBriefs	
+00C1A7F0	0	std::array<tMessage, 8>	Messages::BriefMessages	
+00C1A970	0	std::array<tBigMessage, 7>	Messages::BIGMessages	(for each text style)
+00C1AEB8	0	GxtChar[32]	common::GxtErrorString	
+00C1AED8	0	GxtChar[552]	common::gGxtString2	
+00C1B100	0	GxtChar[552]	common::gGxtString	
+00C1B340	0	CText	Text::TheText	
+00C1BFD0	1	bool	Automobile::m_sAllTaxiLights	
+00C1BFF8	0	std::array<CColPoint, MAX_NUM_SUSP_LINES>	Automobile::aAutomobileColPoints	
+00C1C220	0	CMatrix	Automobile::matW2B	
+00C1C858	0	CBuoyancyCalcStruct	Buoyancy::calcStruct	
+00C1C890	0	cBuoyancy	Buoyancy::mod_Buoyancy	
+00C1C960	4	uint32	Heli::TestForNewRandomHelisTimer	
+00C1C964	8	std::array<CHeli*, 2>	Heli::pHelis	
+00C1C96C	4	uint32	Heli::NumberOfSearchLights	
+00C1C970	1	bool	Heli::bHeliControlsCheat	
+00C1C990	0	std::array<tHeliLight, 4>	Heli::HeliSearchLights	
+00C1CAD8	4	int32	Plane::GenPlane_ModelIndex	
+00C1CADC	4	uint32	Plane::GenPlane_Status	
+00C1CAE0	4	uint32	Plane::GenPlane_LastTimeGenerated	
+00C1CB30	4	tTransmissionGear*	cTransmission::previousGear	nullptr
+00C1CB34	4	tTransmissionGear*	cTransmission::gear	nullptr
+00C1CB38	4	float	cTransmission::driveAcceleration	0.0f
+00C1CB3C	4	float	cTransmission::cheatMultiplier	0.0f
+00C1CB40	4	float	cTransmission::currentVelocity	0.0f
+00C1CB58	4	RpClump*	Vehicle::CopyObjectsCB_TargetClump	
+00C1CB60	0	std::array<tHydraulicData, 4>	Vehicle::m_aSpecialHydraulicData	
+00C1CC00	1	bool	Vehicle::bDisableRemoteDetonation	
+00C1CC01	1	bool	Vehicle::bDisableRemoteDetonationOnContact	
+00C1CC02	1	bool	Vehicle::m_bEnableMouseSteering	
+00C1CC03	1	bool	Vehicle::m_bEnableMouseFlying	
+00C1CC04	0	eControllerType	Vehicle::m_nLastControlInput	
+00C1CC08	16	std::array<CVehicle*, 4>	Vehicle::m_aSpecialColVehicle	
+00C1CC18	1	bool	Vehicle::ms_forceVehicleLightsOff	
+00C1CC19	1	bool	Vehicle::s_bPlaneGunsEjectShellCasings	
+00C1CC1C	4	uint32	Vehicle::planeRotorDmgTimeMS	
+00C1CC78	0	std::array<CColModel, 4>	Vehicle::m_aSpecialColModel	
+00C1CD38	0	CColModel	Vehicle::s_TestBladeCol	
+00C1CD68	0	CCollisionData	Vehicle::s_TestBladeColData	
+00C1CD98	0	CColSphere	Vehicle::s_TestBladeColSphere	
+00C1CDC0	0	CVehicleAnimGroup[NUM_VEH_ANIM_GROUPS]	VehicleAnimGroupData::m_vehicleAnimGroups	Access using GetVehicleAnimGroup()
+00C1DF30	0	WaterCreatureManager_c	WaterCreatureManager_c::g_waterCreatureMan	
+00C1F950	4	int32	WaterLevel::CameraRangeMaxY	
+00C1F954	4	int32	WaterLevel::CameraRangeMinY	
+00C1F958	4	int32	WaterLevel::CameraRangeMaxX	
+00C1F95C	4	int32	WaterLevel::CameraRangeMinX	
+00C21168	4	CRGBA	WaterLevel::WaterColorTriangle	
+00C2116C	4	CRGBA	WaterLevel::WaterColor	
+00C21178	4	float	WaterLevel::TextureShiftFirstV	
+00C2117C	4	float	WaterLevel::TextureShiftFirstU	
+00C21180	4	float	WaterLevel::TextureShiftSecondV	
+00C21184	4	float	WaterLevel::TextureShiftSecondU	
+00C21188	0	WaterFog	WaterLevel::ms_WaterFog	
+00C214D0	140	std::array<int16, 70>	WaterLevel::m_BlocksToBeRenderedOutsideWorldY	
+00C21560	140	std::array<int16, 70>	WaterLevel::m_BlocksToBeRenderedOutsideWorldX	
+00C215EC	4	uint32	WaterLevel::m_NumBlocksOutsideWorldToBeRendered	
+00C215F0	4	uint32	WaterLevel::NumWaterZonePolys	
+00C215F8	0	std::array<PolyInfo, 700>	WaterLevel::m_PolyCombos	
+00C21B70	0	notsa::mdarray<PolyInfo, NUM_WATER_BLOCKS_ROWCOL, NUM_WATER_BLOCKS_ROWCOL>	WaterLevel::m_BlockPolyInfo	
+00C21C90	0	std::array<CWaterQuad, 301>	WaterLevel::WaterQuads	
+00C22854	0	std::array<CWaterTriangle, 6>	WaterLevel::WaterTriangles	
+00C22884	4	uint32	WaterLevel::NumWaterTriangles	
+00C22888	4	uint32	WaterLevel::NumWaterQuads	
+00C2288C	4	uint32	WaterLevel::NumWaterVertices	
+00C22890	8	CVector2D	WaterLevel::m_CurrentFlow	
+00C22898	8	CVector2D	WaterLevel::m_CurrentDesiredFlow	
+00C228A0	4	uint32	WaterLevel::m_nWaterConfiguration	
+00C228A4	4	uint32	WaterLevel::m_nWaterTimeOffset	
+00C228A8	4	RwRaster*	WaterLevel::waterclear256Raster	
+00C228AC	4	RwTexture*	WaterLevel::texWaterclear256	
+00C228B0	4	RwRaster*	WaterLevel::seabd32Raster	
+00C228B4	4	RwTexture*	WaterLevel::texSeabd32	
+00C228B8	4	RwRaster*	WaterLevel::waterwakeRaster	
+00C228BC	4	RwTexture*	WaterLevel::texWaterwake	
+00C228E4	4	uint32	WaterLevel::gWaterFogIndex	
+00C228E8	1	bool	WaterLevel::gbPlayerIsInsideWaterFog	
+00C22910	0	std::array<CWaterVertex, 1021>	WaterLevel::m_aVertices	
+00C278F8	4	RxObjSpace3DVertex*	3dMarkers::aRenderVertices	
+00C27988	0	RwImVertexIndex[uiNumIndices]	Boat::KeepWaterOutIndices	
+00C279CC	4	float	Boat::fTimeMult	1.2f / CBoat::WAKE_LIFETIME
+00C279D0	1	uint8	TheCarGenerators::GenerateEvenIfPlayerIsCloseCounter	
+00C279D1	1	uint8	TheCarGenerators::ProcessCounter	
+00C279D4	4	uint32	TheCarGenerators::NumOfCarGenerators	
+00C279D8	0	CSpecialPlateHandler	TheCarGenerators::m_SpecialPlateHandler	
+00C27AD0	0	CCarGenerator[NUM_CAR_GENERATORS]	TheCarGenerators::CarGeneratorArray	
+00C2B968	12	CVector	CarGenerator::m_HotdogVendorPositionOffset	
+00C2B974	1	bool	CarGenerator::m_bHotdogVendorPositionOffsetInitialized	
+00C2B9C8	0	cHandlingDataMgr	cHandlingDataMgr::gHandlingDataMgr	
+00C37FEC	16	std::array<float, 4>	Train::arrTotalTrackLength	
+00C37FFC	4	uint32	Train::GenTrain_Track	
+00C38000	4	uint32	Train::GenTrain_TrainConfig	
+00C38004	1	uint8	Train::GenTrain_Direction	
+00C38008	4	uint32	Train::GenTrain_GenerationNode	
+00C3800C	4	uint32	Train::GenTrain_Status	
+00C38010	1	bool	Train::bDisableRandomTrains	
+00C38014	16	std::array<int32, 4>	Train::NumTrackNodes	
+00C38024	16	CTrainNode*[4]	Train::pTrackNodes	
+00C38034	24	std::array<float, 6>	Train::StationDist	
+00C38070	712	std::array<CPlantSurfProp*, 178>	PlantSurfPropMgr::m_SurfPropPtrTab	
+00C38338	0	CPlantSurfProp[MAX_SURFACE_PROPERTIES]	PlantSurfPropMgr::m_SurfPropTab	
+00C39ED4	4	uint32	PlantSurfPropMgr::m_countSurfPropsAllocated	
+00C39EE0	0	std::array<float, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_radii	
+00C39FE0	0	std::array<bool, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_useAgainFlags	
+00C3A020	0	std::array<int32, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_effectSequenceTaskIDs	
+00C3A120	0	std::array<uint16, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ScriptReferenceIndex	
+00C3A1A0	0	std::array<bool, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_activated	
+00C3A1E0	4	uint32	2dEffect::g2dEffectPluginOffset	
+00C3A200	0	std::array<tUserList, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_userLists	class maybe
+00C3AB00	0	std::array<C2dEffect, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_effects	actual type is `C2dEffectPedAttractor`
+00C3BB00	0	std::array<CScriptedEffectPairs, NUM_SCRIPTED_2D_EFFECTS>	Scripted2dEffects::ms_effectPairs	
+00C3E000	0	std::array<RwTexture*, eCoronaType::CORONATYPE_COUNT>	Coronas::gpCoronaTexture	in source file
+00C3E028	4	float	Coronas::SunScreenX	
+00C3E02C	4	float	Coronas::SunScreenY	
+00C3E030	1	bool	Coronas::SunBlockedByClouds	
+00C3E034	4	int32	Coronas::bChangeBrightnessImmediately	
+00C3E038	4	uint32	Coronas::NumCoronas	
+00C3E058	0	std::array<CRegisteredCorona, MAX_NUM_CORONAS>	Coronas::aCoronas	
+00C3EF5C	4	RwTexture*	CustomCarPlateMgr::pCharsetTex	
+00C3EF60	12	RwTexture*[3]	CustomCarPlateMgr::pPlatebackTexTab	
+00C3EF6C	12	void*[3]	CustomCarPlateMgr::pPalette1555Tab	
+00C3EF78	4	RwUInt8*	CustomCarPlateMgr::pCharsetLockedData	
+00C3EF7C	4	RpMaterial*	CustomCarPlateMgr::CurrentLicensePlateMaterial	
+00C3EF80	1	uint8	CustomCarPlateMgr::CurrentLicensePlateType	
+00C3EF84	4	RwTexture*	CustomRoadsignMgr::pCharsetTex	
+00C3EF88	4	RwUInt8*	CustomRoadsignMgr::pCharsetLockedRaster	
+00C3EF8C	4	RwUInt8*	CustomRoadsignMgr::pCharsetLockedPallete	unused, never really locked
+00C3EF98	4	float	Draw::ms_fLODDistance	
+00C3EF9C	4	float	Draw::ms_fFarClipZ	
+00C3EFA0	4	float	Draw::ms_fNearClipZ	
+00C3EFA4	4	float	Draw::ms_fAspectRatio	
+00C3EFA8	1	uint8	Draw::FadeRed	
+00C3EFA9	1	uint8	Draw::FadeGreen	
+00C3EFAA	1	uint8	Draw::FadeBlue	
+00C3EFAB	1	uint8	Draw::FadeValue	
+00C3F03C	4	int32	PlayerSkin::m_txdSlot	
+00C3F040	4	RpClump*	PlayerSkin::gpPlayerClump	
+00C3F050	0	std::array<float, MAX_POINT_LIGHTS>	PointLights::aCachedMapReadResults	
+00C3F0D0	4	uint32	PointLights::NumLights	num of registered lights in frame
+00C3F0D4	4	int32	PointLights::NextCachedValue	
+00C3F0E0	0	std::array<CPointLight, MAX_POINT_LIGHTS>	PointLights::aLights	
+00C3F6E0	0	std::array<CVector, MAX_POINT_LIGHTS>	PointLights::aCachedMapReads	
+00C3F860	4	float	PostEffects::s_DayNightBalanceParamOld	
+00C3F868	720	std::array<int32, 180>	PostEffects::hpS	speed
+00C3FB38	720	std::array<int32, 180>	PostEffects::hpY	
+00C3FE08	720	std::array<int32, 180>	PostEffects::hpX	
+00C400D8	0	std::array<RwIm2DVertex, 4>	PostEffects::cc_vertices	
+00C40150	0	imf	PostEffects::ms_imf	
+00C402B0	4	RwRaster*	PostEffects::m_GrainRaster	
+00C402B4	1	bool	PostEffects::m_bGrainEnable	
+00C402B7	1	bool	PostEffects::m_bInCutscene	
+00C402B8	1	bool	PostEffects::m_bNightVision	
+00C402B9	1	bool	PostEffects::m_bInfraredVision	
+00C402BA	1	bool	PostEffects::m_bHeatHazeFX	
+00C402BB	1	bool	PostEffects::m_HeatHazeFXMaskModeTest	Only ever cleared
+00C402BC	4	int32	PostEffects::m_HeatHazeFXType	0
+00C402C0	4	int32	PostEffects::m_HeatHazeFXRandomShift	
+00C402C4	1	bool	PostEffects::m_bDarknessFilter	
+00C402C5	1	bool	PostEffects::m_bCCTV	
+00C402C6	1	bool	PostEffects::m_bFog	
+00C402C7	1	bool	PostEffects::m_bSpeedFXTestMode	
+00C402C8	4	float	PostEffects::m_SpeedFXManualSpeedCurrentFrame	
+00C402CC	1	bool	PostEffects::m_bRadiosity	
+00C402CD	1	bool	PostEffects::m_RadiosityDebug	
+00C402CE	1	bool	PostEffects::m_RadiosityBypassTimeCycleIntensityLimit	
+00C402CF	1	bool	PostEffects::m_bDisableAllPostEffect	
+00C402D0	1	bool	PostEffects::m_bSavePhotoFromScript	
+00C402D1	1	bool	PostEffects::m_RainEnable	
+00C402D3	1	bool	PostEffects::m_waterEnable	
+00C402D8	4	RwRaster*	PostEffects::m_RasterFrontBuffer	
+00C402DC	4	float	PostEffects::s_FogAngle	
+00C402E4	4	float	PostEffects::s_FogRadius	
+00C40300	4	float	PostEffects::m_NightVisionSwitchOnFXCount	= CPostEffects::m_NightVisionSwitchOnFXTime
+00C40304	4	int32	PostEffects::m_HeatHazeFXScanSizeX	int32(SCREEN_WIDTH_UNIT  * 24.0f);
+00C40308	4	int32	PostEffects::m_HeatHazeFXScanSizeY	int32(SCREEN_HEIGHT_UNIT * 24.0f);
+00C4030C	4	int32	PostEffects::m_HeatHazeFXRenderSizeX	int32(SCREEN_WIDTH_UNIT  * 24.0f);
+00C40310	4	int32	PostEffects::m_HeatHazeFXRenderSizeY	int32(SCREEN_HEIGHT_UNIT * 24.0f);
+00C40314	4	int32	PostEffects::m_RadiosityPixelsX	RsGlobal.maximumWidth
+00C40318	4	int32	PostEffects::m_RadiosityPixelsY	RsGlobal.maximumHeight
+00C4031C	4	uint32	PostEffects::s_NumberOfReseeds	
+00C40320	1	bool	PostEffects::s_SavePhotoToGallery	
+00C40321	1	bool	PostEffects::s_WaitForOneFrame	
+00C40324	4	float	PostEffects::s_WaterGreen	
+00C40328	4	int32	PostEffects::s_CurrentStrength	
+00C40350	0	CRealTimeShadowManager	RealTimeShadowManager::g_realTimeShadowMan	
+00C403A8	0	std::array<RwImVertexIndex, 24>	Shadows::g_ShadowVertices	
+00C403D8	4	CPolyBunch*	Shadows::pEmptyBunchList	
+00C403DC	2	uint16	Shadows::ShadowsStoredToBeRendered	
+00C403E0	4	RwTexture*	Shadows::gpShadowCarTex	
+00C403E4	4	RwTexture*	Shadows::gpShadowPedTex	
+00C403E8	4	RwTexture*	Shadows::gpShadowHeliTex	
+00C403EC	4	RwTexture*	Shadows::gpShadowBikeTex	
+00C403F0	4	RwTexture*	Shadows::gpShadowBaronTex	
+00C403F4	4	RwTexture*	Shadows::gpShadowExplosionTex	
+00C403F8	4	RwTexture*	Shadows::gpShadowHeadLightsTex	
+00C403FC	4	RwTexture*	Shadows::gpShadowHeadLightsTex2	
+00C40400	4	RwTexture*	Shadows::gpBloodPoolTex	
+00C40404	4	RwTexture*	Shadows::gpHandManTex	
+00C40408	4	RwTexture*	Shadows::gpCrackedGlassTex	
+00C4040C	4	RwTexture*	Shadows::gpPostShadowTex	
+00C40430	0	std::array<CRegisteredShadow, MAX_STORED_SHADOWS>	Shadows::asShadowsStored	
+00C40DF0	0	std::array<CPolyBunch, MAX_SHADOW_POLY_BUNCHES>	Shadows::aPolyBunches	
+00C4A030	0	std::array<CStaticShadow, MAX_STATIC_SHADOWS>	Shadows::aStaticShadows	
+00C4AC30	0	std::array<CPermanentShadow, MAX_PERMANENT_SHADOWS>	Shadows::aPermanentShadows	
+00C4B8D0	4	float	Sprite::m_fRecipNearClipPlane	
+00C4B8D4	4	float	Sprite::m_f2DFarScreenZ	
+00C4B8D8	4	float	Sprite::m_f2DNearScreenZ	
+00C4B950	4	int32	common::uiTempBufferVerticesStored	
+00C4B954	4	int32	common::uiTempBufferIndicesStored	
+00C4B958	0	RxVertexIndex[TOTAL_TEMP_BUFFER_INDICES]	common::aTempBufferIndices	
+00C4D958	0	TempVertexBuffer	common::TempBufferVertices	
+00C56958	0	std::array<RxObjSpace3DLitVertex, 512>	Glass::ShatteredPolyVertexBuffer	
+00C5B158	0	std::array<RxObjSpace3DLitVertex, 1706>	Glass::ReflectionPolyVertexBuffer	
+00C5F958	0	RwD3D9Vertex[TOTAL_RADIOSITY_VERTEX_BUFFER]	common::aRadiosityVertexBuffer	
+00C6A158	4	int32	Sprite::nSpriteBufferIndex	
+00C6A15C	1	bool	Sprite::m_bFlushSpriteBufferSwitchZTest	
+00C6A168	4	CStencilShadowObject*	StencilShadows::pFirstAvailableStencilShadowObject	
+00C6A16C	4	CStencilShadowObject*	StencilShadows::pFirstActiveStencilShadowObject	
+00C6A170	4	RxVertexIndex*	StencilShadows::s_ShadowTrianglePointsUnk	
+00C6A174	4	CVector*	StencilShadows::s_ShadowTrianglePoints	
+00C6A178	4	CVector*	StencilShadows::s_TransformedShadowTrianglePoints	
+00C6A198	0	std::array<CStencilShadowObject, 64>	StencilShadows::m_StencilShadowObjects	
+00C6A8A0	1	bool	Birds::bHasBirdBeenShot	
+00C6A8A4	4	uint32	Birds::uiNumberOfBirds	
+00C6A8B0	0	std::array<CBird, 6>	Birds::aBirds	
+00C6AA48	12	CVector	Birds::vecBirdShotAt	
+00C6AA58	4	float	Clouds::m_fVolumetricCloudMaxDistance	
+00C6AA5C	4	uint32	Clouds::m_VolumetricCloudsUsedNum	
+00C6AA64	4	float	Clouds::ms_cameraRoll	
+00C6AA6C	4	int32	Clouds::IndividualRotation	
+00C6AA70	4	float	Clouds::CloudRotation	
+00C6AA74	4	RwTexture*	Clouds::gpMoonMask	
+00C6AA78	4	RwTexture*	Clouds::gpCloudTex	
+00C6AA7C	4	RwTexture*	Clouds::gpCloudMaskTex	
+00C6AAB0	0	tVolumetricClouds	Clouds::ms_vc	
+00C6C158	0	tMovingFog	Clouds::ms_mf	
+00C6E954	4	float	Clouds::BottomCloudsWindShift	
+00C6E958	12	CVector	Clouds::gVecPlayerCoors	
+00C6E964	12	CVector	Clouds::gVecCameraCoors	
+00C6E970	4	float	Clouds::gfVolumetricCloudFader	
+00C6E978	4	uint32	Credits::CreditsStartTime	
+00C6E97C	1	bool	Credits::bCreditsGoing	
+00C6E9A8	0	std::array<CEscalator, NUM_ESCALATORS>	Escalators::aEscalators	
+00C713A8	0	std::array<CPlaneTrail, 3>	PlaneTrails::aArray	
+00C716A8	0	uintptr_t	Font::s_RenderEndPtr	
+00C716B0	0	RenderFontBuffer	Font::s_RenderFontBuffer	
+00C718B0	0	std::array<tFontData, 2>	Font::s_FontData	
+00C71A54	0	eExtraFontSymbol	Font::PS2Symbol	
+00C71A55	1	bool	Font::m_NewLine	
+00C71A60	0	CFontDetails	Font::m_Details	
+00C71AA0	0	CFontChar	Font::RenderState	
+00C71AD0	0	std::array<CSprite2d, MAX_FONT_SPRITES>	Font::Sprite	font textures array
+00C71AD8	0	std::array<CSprite2d, MAX_FONT_BUTTON_SPRITES>	Font::ButtonSprite	button textures array
+00C71B18	4	int32	Glass::ReflectionPolyVertexBaseIdx	
+00C71B1C	4	int32	Glass::ReflectionPolyIndexBaseIdx	
+00C71B20	4	int32	Glass::ShatteredVerticesBaseIdx	
+00C71B24	4	int32	Glass::ShatteredIndicesBaseIdx	
+00C71B28	4	uint32	Glass::H1iLightPolyVerticesIdx	
+00C71B2C	4	int32	Glass::HiLightPolyIndicesIdx	
+00C71B30	40	std::array<CVector2D, 5>	Glass::PanePolyCenterPositions	
+00C71B58	128	CEntity*[32]	Glass::apEntitiesToBeRendered	
+00C71BD8	4	uint32	Glass::NumGlassEntities	
+00C71BF8	0	std::array<CFallingGlassPane, 44>	Glass::aGlassPanes	
+00C72FA8	4	uint32	Glass::LastColCheckMS	
+00C72FB0	3200	char[10][10][32]	GridRef::GridRefList	
+00C73C58	4	float	MBlur::Drunkness	
+00C73CA0	4	float	Occluder::MaxYInOccluder	
+00C73CA4	4	float	Occluder::MinYInOccluder	
+00C73CA8	4	float	Occluder::MaxXInOccluder	
+00C73CAC	4	float	Occluder::MinXInOccluder	
+00C73CB0	8	std::array<bool, 8>	Occluder::OccluderCoorsValid	
+00C73CC0	4	size_t	Occlusion::NumActiveOccluders	
+00C73CC4	4	size_t	Occlusion::NumInteriorOccludersOnMap	
+00C73CC8	0	std::array<COccluder, MAX_INTERIOR_OCCLUDERS>	Occlusion::InteriorOccluders	
+00C73F98	4	size_t	Occlusion::NumOccludersOnMap	
+00C73FA0	0	std::array<COccluder, MAX_MAP_OCCLUDERS>	Occlusion::Occluders	
+00C78610	0	std::array<CActiveOccluder, MAX_ACTIVE_OCCLUDERS>	Occlusion::ActiveOccluders	
+00C798E0	96	std::array<CVector, 8>	Occluder::OccluderCoors	
+00C79940	12	CVector	Occluder::CenterOnScreen	
+00C79950	96	std::array<CVector, 8>	Occluder::OccluderCoorsOnScreen	
+00C799C8	0	std::array<RxVertexIndex, 96>	Skidmarks::m_aIndices	
+00C79A88	4	RwTexture*	Skidmarks::m_pTexture	
+00C79AA8	0	CSkidmark[SKIDMARKS_COUNT]	Skidmarks::m_aSkidmarks	
+00C7C618	1	uint8	Mirrors::MirrorFlags	
+00C7C61C	4	float	Mirrors::MirrorV	
+00C7C620	4	CRGBA	3dMarkers::m_user3dMarkerColor	
+00C7C628	0	RxObjSpace3DVertex[NUM_STREAK_VERTICES]	MotionBlurStreaks::aStreakVertices	
+00C7C6B8	0	RxVertexIndex[NUM_STREAK_INDICES]	MotionBlurStreaks::aIndices	
+00C7C6D4	4	uint32	Checkpoints::NumActiveCPts	not used, only initialised (0)
+00C7C6D8	4	uint32	3dMarkers::NumActiveMarkers	
+00C7C6DC	28	std::array<RpClump*, 7>	3dMarkers::m_pRpClumpArray	
+00C7C6F8	4	uint32	ShinyTexts::NumShinyTexts	
+00C7C6FC	4	uint32	BrightLights::NumBrightLights	
+00C7C700	4	float	3dMarkers::m_angleDiamondDeg	
+00C7C704	1	bool	3dMarkers::IgnoreRenderLimit	
+00C7C70C	1	bool	SpecialFX::bVideoCam	
+00C7C70D	1	bool	SpecialFX::bLiftCam	
+00C7C710	4	uint32	SpecialFX::SnapShotFrames	
+00C7C714	1	bool	SpecialFX::bSnapShotActive	
+00C7C718	4	RwTexture*	SpecialFX::gpFinishFlagTex	
+00C7C71C	4	RwRaster*	Mirrors::pBuffer	
+00C7C720	4	RwRaster*	Mirrors::pZBuffer	
+00C7C724	0	eMirrorType	Mirrors::TypeOfMirror	
+00C7C728	1	bool	Mirrors::bRenderingReflection	
+00C7C729	1	bool	Mirrors::d3dRestored	
+00C7C72A	1	bool	Mirrors::bFudgeNow	
+00C7C748	0	std::array<CBulletTrace, 16>	BulletTraces::aTraces	
+00C7CA08	0	CRegisteredMotionBlurStreak[MAX_NUM_MOTIONBLUR_STREAKS]	MotionBlurStreaks::aStreaks	static CRegisteredMotionBlurStreak aStreaks[4]
+00C7CB58	0	tBrightLight[MAX_NUM_BRIGHTLIGHTS]	BrightLights::aBrightLights	
+00C7D258	0	std::array<CRegisteredShinyText, 32>	ShinyTexts::aShinyTexts	
+00C7DD58	0	std::array<C3dMarker, 32>	3dMarkers::m_aMarkerArray	
+00C7F158	0	std::array<CCheckpoint, 32>	Checkpoints::m_aCheckPtArray	
+00C80258	0	std::array<tUser3dMarker, 5>	3dMarkers::ms_user3dMarkers	
+00C802E8	0	std::array<tDirectionArrow, 5>	3dMarkers::ms_directionArrows	
+00C803D8	12	CVector	Mirrors::MirrorNormal	
+00C80434	16	RwRGBAReal	3dMarkers::directional	
+00C80444	16	RwRGBAReal	3dMarkers::ambient	
+00C80458	4	int32	Sprite2d::nextBufferIndex	
+00C8045C	4	int32	Sprite2d::nextBufferVertex	
+00C80460	4	float	Sprite2d::NearScreenZ	
+00C80464	4	float	Sprite2d::RecipNearClip	
+00C80468	0	std::array<RwIm2DVertex, 8>	Sprite2d::maVertices	
+00C80700	0	std::array<RxVertexIndex, 18>	WaterCannon::m_auRenderIndices	
+00C80740	0	std::array<CWaterCannon, 3>	WaterCannons::aCannons	
+00C812A8	4	float	Weather::TrafficLightsBrightness	
+00C812AC	1	bool	Weather::bScriptsForceRain	
+00C812B0	4	uint32	Weather::CurrentRainParticleStrength	
+00C812B4	4	uint32	Weather::LightningStartY	only initialized (0), not used
+00C812B8	4	uint32	Weather::LightningStartX	only initialized (0), not used
+00C812BC	4	int32	Weather::LightningFlashLastChange	
+00C812C0	4	uint32	Weather::WhenToPlayLightningSound	
+00C812C4	4	uint32	Weather::LightningDuration	Duration as number of frames
+00C812C8	4	uint32	Weather::LightningStart	frame number
+00C812CC	1	bool	Weather::LightningFlash	
+00C812CD	1	bool	Weather::LightningBurst	
+00C812D0	4	float	Weather::HeadLightsSpectrum	
+00C812D8	4	float	Weather::HeatHazeFXControl	
+00C812DC	4	float	Weather::HeatHaze	
+00C812E0	4	float	Weather::SunGlare	
+00C812E4	4	float	Weather::Rainbow	
+00C812E8	4	float	Weather::Wavyness	
+00C812EC	4	float	Weather::WindClipped	
+00C812F0	4	float	Weather::Wind	
+00C812F4	4	float	Weather::Sandstorm	
+00C812F8	4	float	Weather::ExtraSunnyness	
+00C812FC	4	float	Weather::Foggyness_SF	
+00C81300	4	float	Weather::Foggyness	
+00C81304	4	float	Weather::CloudCoverage	
+00C81308	4	float	Weather::WetRoads	
+00C8130C	4	float	Weather::InterpolationValue	
+00C81310	4	uint32	Weather::WeatherTypeInList	
+00C81314	0	eWeatherRegion	Weather::WeatherRegion	
+00C81318	2	eWeatherType	Weather::ForcedWeatherType	
+00C8131C	2	eWeatherType	Weather::NewWeatherType	
+00C81320	2	eWeatherType	Weather::OldWeatherType	
+00C81324	4	float	Weather::Rain	
+00C81328	4	int32	Weather::s_RainedRecently	
+00C8132C	4	float	Weather::UnderWaterness	
+00C81330	4	float	Weather::WaterDepth	
+00C81334	4	float	Weather::InTunnelness	
+00C81338	4	float	Weather::WaterFogFXControl	
+00C81340	4	float	Weather::Earthquake	
+00C81360	0	CAEWeatherAudioEntity	Weather::m_WeatherAudioEntity	
+00C813E0	12	CVector	Weather::WindDir	
+00C81410	4	float	Weather::s_RainHazeAlpha	
+00C81414	4	uint8*	Weather::streakStrength	
+00C81418	4	int32*	Weather::streakPosZ	
+00C8141C	4	int32*	Weather::streakPosY	
+00C81420	4	int32*	Weather::streakPosX	
+00C81440	1	bool	Weather::WaterFogFXFadingOut	
+00C81444	4	float	Weather::WaterFogFXFade	
+00C81448	4	float	Weather::HeatHazeFXFade	
+00C81450	4	int32	WindModifiers::Number	
+00C81458	0	CWindModifier[MAX_NUM_MODIFIERS]	WindModifiers::Array	
+00C815C0	0	std::array<CMirrorAttributeZone, 72>	CullZones::aMirrorAttributeZones	
+00C81C80	0	std::array<CAttributeZone, 40>	CullZones::aTunnelAttributeZones	
+00C81F50	0	CAttributeZone[1'300]	CullZones::aAttributeZones	
+00C87AB8	4	int32	CullZones::CurrentFlags_Player	
+00C87ABC	4	int32	CullZones::CurrentFlags_Camera	
+00C87AC0	4	int32	CullZones::NumTunnelAttributeZones	
+00C87AC4	4	int32	CullZones::NumMirrorAttributeZones	
+00C87AC8	4	int32	CullZones::NumAttributeZones	
+00C87ACC	1	bool	CullZones::bRenderCullzones	unused
+00C87ACD	1	bool	CullZones::bMilitaryZonesDisabled	
+00C87B14	4	int32*	MemoryMgr::m_pBlockArray	
+00C87B18	4	int32*	MemoryMgr::m_pMemUsedArray	
+00C87B1C	4	int32	MemoryMgr::m_id	
+00C87B30	4	int32	MemoryMgr::m_blocksUsed	
+00C87B34	4	int32	MemoryMgr::m_memUsed	
+00C87B40	0	std::array<CMemoryHeap, 3>	MemoryMgr::g_Heaps	
+00C87C18	0	CStack<int32, 16>	MemoryMgr::m_idStack	
+00C87C5C	0	RwInt32	NodeName::gNodeNamePluginOffset	
+00C87C60	4	uint32	D3DResourceSystem::ms_NumTextureBuffers	
+00C87C68	0	std::array<D3DTextureBuffer, MAX_NUM_TEXTURE_BUFFERS>	D3DResourceSystem::ms_TextureBuffers	
+00C87E48	0	std::array<D3DIndexDataBuffer, NUM_SIZED_INDEX_DATA_BUFFERS + 1>	D3DResourceSystem::ms_IndexDataBuffers	
+00C87FE0	4	uint32	D3DResourceSystem::ms_TidyUpTextureBufferIdx	
+00C87FE4	4	uint32	D3DResourceSystem::ms_TidyUpIndexDataBufferIdx	
+00C87FFC	1	bool	WinPlatform::anisotropySupportedByGFX	
+00C88004	8	std::array<int16, 4>	TxdStore::defaultTxds	
+00C8800C	4	CTxdPool*	TxdStore::ms_pTxdPool	
+00C88010	4	RwTexDictionary*	TxdStore::ms_pStoredTxd	
+00C88014	4	int32	TxdStore::ms_lastSlotFound	
+00C88018	4	int32	TxdStore::ms_txdPluginOffset	
+00C88028	4	float	VisibilityPlugins::ms_cullBigCompsDist	
+00C8802C	4	float	VisibilityPlugins::ms_cullCompsDist	
+00C88030	4	float	VisibilityPlugins::ms_pedFadeDist	
+00C88034	4	float	VisibilityPlugins::ms_pedLodDist	
+00C88038	4	float	VisibilityPlugins::ms_bigVehicleLod0Dist	
+00C8803C	4	float	VisibilityPlugins::ms_vehicleLod1Dist	
+00C88040	4	float	VisibilityPlugins::ms_vehicleLod0Dist	
+00C88044	4	float	VisibilityPlugins::ms_vehicleLod0RenderMultiPassDist	
+00C88048	0	RpAtomicCallBackRender	VisibilityPlugins::ms_defaultRenderer	nullptr, unused
+00C8804C	4	RwCamera*	VisibilityPlugins::ms_pCamera	nullptr
+00C88050	4	RwV3d*	VisibilityPlugins::ms_pCameraPosn	nullptr
+00C88070	0	CLinkList<AlphaObjectInfo>	VisibilityPlugins::m_alphaList	
+00C880C8	0	CLinkList<AlphaObjectInfo>	VisibilityPlugins::m_alphaBoatAtomicList	
+00C88120	0	CLinkList<AlphaObjectInfo>	VisibilityPlugins::m_alphaEntityList	
+00C88178	0	CLinkList<AlphaObjectInfo>	VisibilityPlugins::m_alphaUnderwaterEntityList	
+00C881D0	0	CLinkList<AlphaObjectInfo>	VisibilityPlugins::m_alphaReallyDrawLastList	
+00C88224	0	CLinkList<CPed*>	VisibilityPlugins::ms_weaponPedsForPC	
+00C8865C	32	std::array<RwRGBAReal, 2>	app_light::DirectAmbientLight	Direct, Ambient Light
+00C8867C	24	std::array<float, 6>	app_light::LightStrengths	
+00C88694	16	RwRGBAReal	app_light::DirectionalLightColour	
+00C886A4	16	RwRGBAReal	app_light::AmbientLightColour	
+00C886B4	16	RwRGBAReal	app_light::DirectionalLightColourForFrame	
+00C886C4	16	RwRGBAReal	app_light::AmbientLightColourForFrame_PedsCarsAndObjects	
+00C886D4	16	RwRGBAReal	app_light::AmbientLightColourForFrame	
+00C886E8	4	RpLight*	app_light::pAmbient	
+00C886EC	4	RpLight*	app_light::pDirect	
+00C886F0	24	std::array<RpLight*, 6>	app_light::pExtraDirectionals	
+00C88708	4	int32	app_light::NumExtraDirectionalLights	
+00C88740	0	std::array<CBulletInfo, 8>	BulletInfo::aBulletInfos	
+00C888A0	12	CVector	BulletInfo::PlayerSniperBulletStart	
+00C888AC	12	CVector	BulletInfo::PlayerSniperBulletEnd	
+00C888D0	0	CAEExplosionAudioEntity	Explosion::m_ExplosionAudioEntity	
+00C88950	0	std::array<CExplosion, 16>	Explosion::aExplosions	
+00C89110	0	std::array<CProjectile*, MAX_PROJECTILES>	ProjectileInfo::ms_apProjectile	
+00C891A8	0	std::array<CProjectileInfo, MAX_PROJECTILE_INFOS>	ProjectileInfo::gaProjectileInfo	
+00C89628	80	std::array<float, 20>	ShotInfo::RandTable	
+00C89690	0	std::array<CShotInfo, MAX_SHOT_INFOS>	ShotInfo::aShotInfos	
+00C8A7C0	1	bool	Weapon::bPhotographHasBeenTaken	
+00C8A7C1	1	bool	Weapon::ms_bTakePhoto	
+00C8A7DC	0	CColModel	Weapon::ms_PelletTestCol	
+00C8A810	8	RwTexture*[2]	WeaponEffects::gpCrossHairTexFlight	
+00C8A818	4	RwTexture*	WeaponEffects::gpCrossHairTex	
+00C8A838	0	std::array<CWeaponEffects, MAX_NUM_WEAPON_CROSSHAIRS>	WeaponEffects::gCrossHair	
+00C8A890	4	uint32	WeaponEffects::s_HeatSeekTargetChangeTime	
+00C8A894	4	CEntity*	WeaponEffects::s_HeatSeekTarget	!< Only compared, never dereferenced
+00C8A898	4	float	WeaponEffects::s_LockOnSpriteOffsetY	!< Of the lock-on sprite from the target (Flight crosshair)
+00C8A89C	4	float	WeaponEffects::s_LockOnSpriteOffsetX	
+00C8A8A0	0	std::array<float, MAX_NUM_WEAPON_CROSSHAIRS>	WeaponEffects::s_CrossHairPulses	!< Added to the size of the crosshair
+00C8A8A8	0	std::array<tAnimAimOffsets, (+ANIM_GROUP_SPRAYCAN + 1) - (+ANIM_GROUP_PYTHON)>	WeaponInfo::ms_WeaponAimOffsets	
+00C8AAB8	0	CWeaponInfo[NUM_WEAPON_INFOS]	WeaponInfo::aWeaponInfo	
+00C8CDE8	128	std::array<int32, 32>	Securom::trapDisplay	
+00C8CE68	128	std::array<int32, 32>	Securom::triggerDisplay	
+00C8CF68	0	WinVer	WinPlatform::s_WinVer	
+00C8CF88	0	psGlobalType	WinPs::PsGlobal	
+00C8CFC0	0	std::array<RwSubSystemInfo, MAX_SUBSYSTEMS>	VideoMode::GsubSysInfo	
+00C8D4C0	4	int32	app::gGameState	
+00C8D4C8	0	D3DGAMMARAMP	Gamma::ms_SavedGamma	
+00C8DAC8	0	D3DGAMMARAMP	Gamma::ms_GammaTable	
+00C8E0C8	16384	char[16384]	common::PC_Scratch	
+00C920C8	1	bool	Gamma::gbGammaChanged	
+00C920CC	1	bool	WinPlatform::Windowed	
+00C920D0	4	char**	VideoMode::gVideoModes	
+00C920D4	4	IGraphBuilder*	VideoPlayer::pvGraphBuilder	
+00C920D8	4	IMediaControl*	VideoPlayer::pvMediaControl	
+00C920DC	4	IMediaEventEx*	VideoPlayer::pvMediaEvent	
+00C920E0	4	IVideoWindow*	VideoPlayer::pvVideoWindow	
+00C920E4	4	IMediaSeeking*	VideoPlayer::pvMediaSeeking	
+00C920E8	1	bool	RenderWare::RwInitialized	
+00C920EC	1	bool	WinPlatform::isForeground	
+00C920F0	0	RwInt32	VideoMode::GnumSubSystems	
+00C920F4	0	RwInt32	VideoMode::GcurSelSS	
+00C920FC	0	RwBool	VideoMode::UseDefaultVM	
+00C92118	0	RwBool	VideoMode::MultipleSubSystems	
+00C92134	0	CGamma	Gamma::gamma	
+00C92144	0	CJoySticks	ControllerConfigManager::AllValidWinJoys	
+00C92168	256	char[256]	FileMgr::user_tracks_dir_path	
+00C92268	256	char[256]	FileMgr::user_gallery_dir_path	
+00C92368	256	char[256]	FileMgr::gta_user_dir_path	
+00C97B24	4	RwGlobals*	RenderWare::RwEngineInstance	
+00C97C1C	0	HWND	WindowedMode::WindowHandle	
+00C97C20	4	IDirect3D9*	WindowedMode::_RwDirect3DObject	
+00C97C24	0	RwUInt32	WindowedMode::_RwD3DAdapterIndex	
+00C97C28	0	LPDIRECT3DDEVICE9	rwcore::_RwD3DDevice	
+00C97C2C	0	LPSURFACE	WindowedMode::_RwD3D9DepthStencilSurface	
+00C97C30	0	LPSURFACE	WindowedMode::_RwD3D9RenderSurface	
+00C97C34	0	RwBool	WindowedMode::NeedToCopyFromBackBuffer	
+00C97C3C	0	RwBool	WindowedMode::_RwHasStencilBuffer	
+00C97C40	0	RwInt32	WindowedMode::NumDisplayModes	
+00C97C44	0	RwUInt32	WindowedMode::StencilClearValue	
+00C97C48	4	_rxD3D9DisplayMode*	WindowedMode::DisplayModes	
+00C97C54	0	RwBool	WindowedMode::InsideScene	
+00C97C64	4	D3DMATRIX*	WindowedMode::_RwD3D9ActiveViewProjTransform	
+00C98084	0	RwInt32	WindowedMode::MaxNumLights	
+00C98088	4	RxD3D9Light*	WindowedMode::LightsCache	
+00C980B0	0	rwD3D9DeviceRestoreCallBack	WindowedMode::D3D9RestoreDeviceCallback	
+00C9AB74	0	RwInt32	rpmatfx::MatFXMaterialDataOffset	
+00C9BC80	0	D3DMATRIX	WindowedMode::_RwD3D9D3D9ViewTransform	
+00C9BCC0	0	RwRwDeviceGlobals	WindowedMode::dgGGlobals	
+00C9BCE0	0	_rwD3D9AdapterInformation	WindowedMode::_RwD3D9AdapterInformation	
+00C9BEFC	0	RwInt32	WindowedMode::_RwD3D9ZBufferDepth	
+00C9BF00	0	D3DCAPS9	WindowedMode::_RwD3D9DeviceCaps	
+00C9C040	0	D3DPRESENT_PARAMETERS	WindowedMode::Present	

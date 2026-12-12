@@ -52,7 +52,7 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 - **sandbox**: nothing on its own, zones are started from the menu (Tools) or F12
 
 **Survival** (F6 > Randomizer Mode > Survival)
-- hold on as long as possible while the game falls apart. The rules are fixed (ruleset **S1**, your ini does not
+- hold on as long as possible while the game falls apart. The rules are fixed (ruleset **S2**, your ini does not
   count), so everyone's scores can be compared:
   - all zones but Missions, the damage stays when a zone ends (except Camera, Visual and HUD)
   - the entropy goes from 0 to 100 % in 12 minutes, up to 4 zones at once
@@ -83,6 +83,9 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 **Blacklist**
 - every write made just before a crash or a freeze gets a point; a value is banned at 2 points and every 20 writes
   it survives take a point back, so one unlucky crash does not ban an innocent value
+- a built-in list of values known to crash (banned on two test PCs on their own) is banned from the start
+- false positives: a value banned on the bare minimum is tried again once in a while, and freed if the game
+  survives it
 - **F8** when something is broken without crashing (black screen, unplayable camera): the last writes get a point
   and everything is put back
 - a freeze watchdog notices when the game loop stops for 3 seconds
@@ -150,6 +153,14 @@ The output is `build/Release/SA.Randomizer.asi`.
 a clean 1.0 US exe; they need Python with capstone and a small disassembler helper (`disasm.py`, found through the
 `SA_TOOLS` environment variable) that is not part of this repository. The generated file is committed, so building
 the mod does not need them. [docs/zones-report.md](docs/zones-report.md) shows what is in each zone.
+
+## Credits
+
+The names of the game's variables, and which class each belongs to, come from
+[gta-reversed](https://github.com/gta-reversed/gta-reversed) (MIT licence): `tools/grnames.py` reads its
+declarations (an address, a name, a type) into `tools/grnames.tsv`, and `tools/zonemap.py` uses them to put each
+variable in the zone it belongs to, to leave out ids, counts and engine state, and to name every key in the log
+and in `SA.Randomizer.suspects.txt`. No code of gta-reversed is used.
 
 ## Licence
 

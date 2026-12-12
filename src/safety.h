@@ -10,6 +10,13 @@ void SafetyNet();
 // where it last was inside. true when it did.
 bool PlayerGuard();
 
+// Every tick, and on F8: the player's (and its vehicle's) rotation, heading and physics vectors rebuilt when one
+// is NaN or absurd. Undoing the writes does not bring those back. true when something was repaired.
+bool RepairPlayer();
+
+// The camera's matrix NaN (white screen): rebuilt and the follow camera restored. force: restore it anyway (F8).
+bool RepairCamera(bool force);
+
 // Pools (CPools), enlarged pools from a limit adjuster included.
 constexpr uintptr_t PedPool = 0xB74490, VehPool = 0xB74494;
 constexpr uintptr_t PedStride = 0x7C4, VehStride = 0xA18;

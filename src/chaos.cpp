@@ -5,6 +5,7 @@
 #include "objects.h"
 #include <cmath>
 #include <cstdio>
+#include <share.h>
 #include <cstring>
 #include <algorithm>
 #include <deque>
@@ -84,6 +85,7 @@ constexpr Span Excluded[] = {
     {0xA9B0C8, 0xAAE948},   // CModelInfo::ms_modelInfoPtrs
     {0xB74480, 0xB744C0},   // CPools
     {0xB72CB0, 0xB73800},   // keyboard, mouse and pad states (a "held" key: Esc pressed every frame)
+    {0xC81340, 0xC81344},   // CWeather::Earthquake: the camera shakes as in an explosion, and the game never resets it
     // CTimer, from the QueryPerformanceCounter pointer (0xB7CB28) on: the code map put the timer's code with the
     // weather's (same address range), and a changed cycles-per-millisecond (0xB7CB2C) breaks every frame's
     // time step: the whole picture shakes. 0xC7C714: a flag CTimer::Update reads.
@@ -100,6 +102,7 @@ constexpr Span Excluded[] = {
     {0xB5F840, 0xB5F860},   // cutscene state
     {0xC2B9C8, 0xC2B9DC},   // handling manager header
     {0x969130, 0x9691A0},   // CCheat::m_aCheatsActive: a flag set is a ready-made cheat (flying cars...), not chaos
+#include "counters.inc"
 };
 bool InExcluded(uint32_t a) {
     for (const Span& s : Excluded) if (a >= s.lo && a < s.hi) return true;
@@ -126,6 +129,21 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
         fflush(g_journal);
         Log("CRASH: exception %08X at %08X (%d values changed): the last writes go to the blacklist on the next start",
             unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at), int(g_changes.size()));
+        if (const CONTEXT* c = e->ContextRecord) {   // which pointer was bad, and where it came from
+            const auto& r = *e->ExceptionRecord;
+            Log("  %s %08X | eax %08X ebx %08X ecx %08X edx %08X esi %08X edi %08X ebp %08X esp %08X",
+                r.NumberParameters >= 2 ? (r.ExceptionInformation[0] ? "writing" : "reading") : "address",
+                unsigned(r.NumberParameters >= 2 ? r.ExceptionInformation[1] : 0), unsigned(c->Eax), unsigned(c->Ebx),
+                unsigned(c->Ecx), unsigned(c->Edx), unsigned(c->Esi), unsigned(c->Edi), unsigned(c->Ebp), unsigned(c->Esp));
+            char line[400]; int len = snprintf(line, sizeof line, "  stack:"), shown = 0;
+            const uint32_t* sp = reinterpret_cast<const uint32_t*>(uintptr_t(c->Esp));
+            for (int k = 0; k < 256 && shown < 10 && len < 330; ++k) {
+                uint32_t v = 0;
+                if (!ReadProcessMemory(GetCurrentProcess(), sp + k, &v, 4, nullptr)) break;
+                if (v >= 0x401000 && v < 0x857000) { len += snprintf(line + len, sizeof line - len, " %08X", unsigned(v)); ++shown; }
+            }
+            Log("%s", line);
+        }
         break;
     }
     default: break;
@@ -143,10 +161,23 @@ const ZVar* FindVar(uint32_t a) {   // g_zvars is sorted by address
     return nullptr;
 }
 
+// The names of the zone variables (gta-reversed, MIT), by address: what a key is, in the log and the suspects.
+struct VarName { uint32_t addr; const char* name; };
+const VarName VarNames[] = {
+#include "names.inc"
+};
+const char* NameOf(uint32_t a) {
+    const auto* end = VarNames + sizeof VarNames / sizeof VarNames[0];
+    const auto* it = std::lower_bound(VarNames, end, a, [](const VarName& v, uint32_t x) { return v.addr < x; });
+    return it != end && it->addr == a ? it->name : nullptr;
+}
+
 const char* KeyLabel(uint32_t a, char* buf, int n) {
     if (a >= 0xF0000000u) return Objects::KeyName(a, buf, n);
     const ZVar* v = FindVar(a);
-    return v ? ZoneSection[v->zone] : "?";
+    const char* name = NameOf(a);
+    snprintf(buf, size_t(n), "%s%s%s", v ? ZoneSection[v->zone] : "?", name ? " " : "", name ? name : "");
+    return buf;
 }
 
 void Point(uint32_t key) {
@@ -162,6 +193,29 @@ void Survived(uint32_t key) {
     if (it == g_sus.end() || !it->second.points) return;   // only suspects need the count
     Suspect& s = it->second;
     if (++s.safe >= g_safeWrites) { s.safe = 0; --s.points; }
+    if (s.points < g_banPoints) g_black.erase(key);
+}
+
+// Parole: a key banned on the bare minimum (g_banPoints) is tried again, rarely. Most bans are innocents (a crash
+// gives a point to the 16 writes before it, one of them did it) and a banned key never gets the chance to show
+// it. A paroled write the game survives takes a point back at once; a guilty one crashes again and is banned
+// for good (points over the minimum are never paroled).
+constexpr float ParoleChance = 0.02f;
+void ParoleSurvived(uint32_t key) {
+    auto it = g_sus.find(key);
+    if (it == g_sus.end() || !it->second.points) return;
+    if (--it->second.points < g_banPoints) g_black.erase(key);
+    it->second.safe = 0;
+}
+
+// The blacklist check of a write: false when the key may be written (not banned, or on parole this time).
+bool Banned(uint32_t key, Rng& w, bool& parole) {
+    parole = false;
+    if (!g_black.count(key)) return false;
+    const auto it = g_sus.find(key);
+    if (it == g_sus.end() || it->second.points != g_banPoints || !w.Chance(ParoleChance)) return true;
+    parole = true;
+    return false;
 }
 
 // "<key> <points> <safe> <name>", banned ones first. Rewritten whole.
@@ -169,7 +223,8 @@ void SaveSuspects() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_susPath, L"w") != 0 || !f) return;
     fprintf(f, "# SA.Randomizer: suspects (points >= %d = banned). Delete this file to start over.\n", g_banPoints);
-    char name[48];
+    fprintf(f, "#defaults 1\n");   // the built-in list is in already: not again (a paroled key would be banned again)
+    char name[96];
     for (int pass = 0; pass < 2; ++pass)
         for (const auto& [k, s] : g_sus)
             if (s.points && (s.points >= g_banPoints) == (pass == 0))
@@ -180,8 +235,10 @@ void SaveSuspects() {
 void LoadSuspects() {
     FILE* f = nullptr;
     char line[128];
+    bool defaultsIn = false;
     if (_wfopen_s(&f, g_susPath, L"r") == 0 && f) {
         while (fgets(line, sizeof line, f)) {
+            if (!strncmp(line, "#defaults 1", 11)) { defaultsIn = true; continue; }
             unsigned k = 0;
             int pts = 0, safe = 0;
             if (sscanf_s(line, "%x %d %d", &k, &pts, &safe) < 2 || !k || pts <= 0) continue;
@@ -205,6 +262,16 @@ void LoadSuspects() {
         _wrename(g_blackPath, old);
         Log("blacklist v1 converted: %d addresses are now suspects with 1 point (old file kept as .v1)", n);
     }
+    // banned out of the box (both test PCs): a new player does not have to crash on them first
+    struct Default { uint32_t key; uint16_t points; };
+    static const Default defaults[] = {
+#include "defaultban.inc"
+    };
+    if (!defaultsIn)
+        for (const Default& d : defaults) {
+            Suspect& sp = g_sus[d.key];
+            if (sp.points < d.points) sp.points = d.points;
+        }
     for (const auto& [k, s] : g_sus) if (s.points >= g_banPoints) g_black.insert(k);
 }
 
@@ -215,28 +282,40 @@ void BlameLastRun() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_journalPath, L"r") != 0 || !f) return;
     std::deque<uint32_t> window;
-    std::unordered_set<uint32_t> hit;
+    std::unordered_set<uint32_t> hit, paroled;   // paroled: written on parole, not yet out of a crash window
+    int freed = 0;
     char line[128];
     bool clean = false;
     int crashes = 0;
     auto blame = [&]() {
         std::unordered_set<uint32_t> once(window.begin(), window.end());
-        for (uint32_t k : once) { Point(k); hit.insert(k); }
+        for (uint32_t k : once) { Point(k); hit.insert(k); paroled.erase(k); }
         window.clear();
     };
     while (fgets(line, sizeof line, f)) {
         if (!strncmp(line, "CLEAN", 5)) { clean = true; continue; }
         if (line[0] == '#') continue;
         if (!strncmp(line, "CRASH", 5)) { ++crashes; blame(); continue; }
-        if (!strncmp(line, "FREEZE", 6) || !strncmp(line, "BLAME", 5)) { window.clear(); continue; }   // blamed at the time
+        if (!strncmp(line, "FREEZE", 6) || !strncmp(line, "BLAME", 5)) {   // blamed at the time
+            for (uint32_t k : window) paroled.erase(k);
+            window.clear();
+            continue;
+        }
         clean = false;
         const unsigned long a = strtoul(line, nullptr, 16);
         if (!a || Objects::Harmless(uint32_t(a))) continue;   // vertices: they would push the culprit out
+        const size_t len = strlen(line);
+        if (len >= 3 && line[len - 2] == 'P' && line[len - 3] == ' ') paroled.insert(uint32_t(a));
         window.push_back(uint32_t(a));
-        if (window.size() > 16) { Survived(window.front()); window.pop_front(); }
+        if (window.size() > 16) {
+            const uint32_t k = window.front();
+            window.pop_front();
+            if (paroled.erase(k)) { ParoleSurvived(k); ++freed; } else Survived(k);
+        }
     }
     fclose(f);
-    if (clean) for (uint32_t k : window) Survived(k);
+    if (clean) for (uint32_t k : window) { if (paroled.erase(k)) { ParoleSurvived(k); ++freed; } else Survived(k); }
+    if (freed) Log("parole: %d banned writes were tried again and survived: a point back each", freed);
     else if (!window.empty()) { ++crashes; blame(); }   // the crash that ended the game
     SaveSuspects();
     int banned = 0, suspects = 0;
@@ -420,8 +499,9 @@ bool Repeat(const Active& z, uint32_t addr, Rng& w) {
     return it != g_recent.end() && g_written - it->second < 300 && w.Chance(0.6f);
 }
 
-void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool hold, uint8_t pool, uint16_t slot, uint32_t gen) {
-    if (g_journal) { fprintf(g_journal, "%08X %s\n", key, ZoneSection[z.zone]); fflush(g_journal); }   // before the write
+void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool hold, uint8_t pool, uint16_t slot, uint32_t gen,
+            bool parole = false) {
+    if (g_journal) { fprintf(g_journal, parole ? "%08X %s P\n" : "%08X %s\n", key, ZoneSection[z.zone]); fflush(g_journal); }   // before the write
     Undo::Write(Owner(z.zone), addr, &val, size);
     g_changes.push_back({addr, key, uint8_t(Owner(z.zone)), pool, slot, gen});
     ++g_written;
@@ -442,14 +522,30 @@ void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool
 // machines and are drawn from it; peds, cars and objects only exist here and come from the zone's local stream.
 bool WriteObject(Active& z, Rng& w, int style) {
     Objects::Target t;
-    if (!Objects::Pick(z.zone, w, z.rngObj, z.strength, t) || g_black.count(t.key)) return false;
+    bool parole;
+    if (!Objects::Pick(z.zone, w, z.rngObj, z.strength, t) || Banned(t.key, w, parole)) return false;
     if (!Objects::Harmless(t.key) && Repeat(z, t.addr, t.shared ? w : z.rngObj)) return false;
     uint32_t val = t.value;   // shapes (collision, paths) come with their new value
     if (!t.direct) {
         const ZVar v{t.addr, uint8_t(z.zone), t.type, 0, 0};
         if (!Mutate(v, z.strength, t.shared ? w : z.rngObj, val, style)) return false;
     }
-    Record(z, t.addr, t.key, val, TypeSize(t.type), Objects::Live(t.pool), t.pool, t.slot, t.gen);   // the AI rewrites some
+    Record(z, t.addr, t.key, val, TypeSize(t.type), Objects::Live(t.pool), t.pool, t.slot, t.gen, parole);   // the AI rewrites some
+    return true;
+}
+
+// Floats that must stay in a range, whatever the style: out of it is a broken projection, not a glitch.
+struct Bound { uint32_t addr; float lo, hi; };
+constexpr Bound Bounds[] = {
+    {0x8D5038, 15.0f, 150.0f},   // CDraw::ms_fFOV: 0 or less is an infinite projection (white screen)
+};
+bool InBounds(uint32_t addr, uint32_t val) {
+    for (const Bound& b : Bounds)
+        if (b.addr == addr) {
+            float f;
+            memcpy(&f, &val, 4);
+            return std::isfinite(f) && f >= b.lo && f <= b.hi;
+        }
     return true;
 }
 
@@ -458,12 +554,13 @@ bool WriteOne(Active& z, Rng& w, int style) {
     if (Objects::Bytes(z.zone) && (idx.empty() || w.Chance(0.5f))) return WriteObject(z, w, style);
     if (idx.empty()) return false;
     const ZVar& v = g_zvars[idx[w.Int(int(idx.size()))]];
-    if (g_black.count(v.addr)) return false;
+    bool parole;
+    if (Banned(v.addr, w, parole)) return false;
     if (v.users > 30 && !w.Chance(0.25f)) return false;   // shared by half the game: rarer
     if (Repeat(z, v.addr, w)) return false;
     uint32_t val;
-    if (!Mutate(v, z.strength, w, val, style)) return false;
-    Record(z, v.addr, v.addr, val, TypeSize(v.type), !(v.flags & (F_ReadOnly | F_NeverWritten)), 0, 0, 0);
+    if (!Mutate(v, z.strength, w, val, style) || !InBounds(v.addr, val)) return false;
+    Record(z, v.addr, v.addr, val, TypeSize(v.type), !(v.flags & (F_ReadOnly | F_NeverWritten)), 0, 0, 0, parole);
     return true;
 }
 
@@ -678,7 +775,8 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
         if (g_zoneLength[k] < 0.05f) g_zoneLength[k] = 0.05f;
         g_zoneRate[k] = float(IniInt(sec, L"Rate", k == Z_Deform ? 500 : 100, ini)) / 100.0f;
         if (g_zoneRate[k] < 0.1f) g_zoneRate[k] = 0.1f;
-        g_persist[k] = IniInt(sec, L"Persist", persistAll, ini) != 0;
+        g_persist[k] = IniInt(sec, L"Persist", k == Z_Lod || k == Z_Weather ? 0 : persistAll, ini) != 0;   // kept LODs: a
+                                                                          // broken map for good; kept weather: stuck
     }
     g_rng.Seed(seed);
     g_sync = IniInt(L"General", L"Sync", 0, ini) != 0;
@@ -702,7 +800,7 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
     for (int k = 0; k < ZoneCount; ++k)
         len += snprintf(sizes + len, sizeof sizes - size_t(len), " %s %d+%dB%s", ZoneSection[k], int(g_index[k].size()), Objects::Bytes(k), g_zoneOn[k] ? "" : "(off)");
     Log("zones:%s; %d excluded, %d banned", sizes, excluded, int(g_black.size()));
-    _wfopen_s(&g_journal, g_journalPath, L"w");
+    g_journal = _wfsopen(g_journalPath, L"w", _SH_DENYNO);   // readable while the game runs
     g_veh = AddVectoredExceptionHandler(1, OnException);
 }
 
@@ -872,6 +970,7 @@ void SetGeneral(const GeneralCfg& c) {
 int MaxZonesLimit() { return MaxActive; }
 
 void StopAll() {
+    Sweep();   // StopAll comes from the keys, the menu, a cutscene: not always right after a tick
     for (const Active& z : g_active)
         if (z.zone >= 0 && z.id >= 0) g_syncDropped.insert(z.id);
     if (g_syncDropped.size() > 512) g_syncDropped.clear();   // old slots: never asked again
@@ -905,11 +1004,16 @@ void OnFreeze() {
 void Blame() {
     if (g_changes.empty()) return;
     int blamed = 0;
+    char list[12 * 110 + 1] = "", *o = list, label[96];
     for (auto it = g_changes.rbegin(); it != g_changes.rend() && blamed < 32; ++it)
-        if (!Objects::Harmless(it->key)) { Point(it->key); ++blamed; }
+        if (!Objects::Harmless(it->key)) {
+            Point(it->key);
+            if (blamed++ < 12)
+                o += sprintf_s(o, size_t(list + sizeof list - o), "\n  %08X %s", it->key, KeyLabel(it->key, label, sizeof label));
+        }
     SaveSuspects();
     if (g_journal) { fputs("BLAME\n", g_journal); fflush(g_journal); }
-    Log("blame (key): the last %d writes got a point, everything undone", blamed);
+    Log("blame (key): the last %d writes got a point, everything undone. Newest first:%s", blamed, list);
     StopAll();
 }
 

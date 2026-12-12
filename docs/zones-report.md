@@ -6,44 +6,46 @@ Types : f32 / f64 = float, i32 / u16 / u8 = entiers, ptr = pointeur (jamais modi
 
 | Zone | f32 | f64 | i32 | u16 | u8 | ptr | array | addr | modifiables |
 |---|---|---|---|---|---|---|---|---|---|
-| Audio | 198 | 9 | 179 | 31 | 21 | 8 | 92 | 95 | 429 |
-| Camera | 361 | 0 | 219 | 3 | 52 | 10 | 56 | 25 | 635 |
-| Collision | 46 | 0 | 43 | 0 | 4 | 6 | 15 | 205 | 93 |
-| Hud | 75 | 2 | 56 | 9 | 55 | 5 | 28 | 598 | 195 |
-| Lod | 17 | 0 | 8 | 0 | 4 | 10 | 8 | 8 | 29 |
-| Misc | 320 | 15 | 190 | 69 | 114 | 31 | 187 | 266 | 693 |
-| Missions | 28 | 0 | 50 | 14 | 40 | 4 | 91 | 52 | 132 |
-| Peds | 442 | 4 | 425 | 63 | 162 | 36 | 100 | 701 | 1092 |
-| Physics | 86 | 0 | 22 | 3 | 2 | 6 | 1 | 41 | 113 |
-| Traffic | 38 | 2 | 38 | 2 | 10 | 9 | 16 | 6 | 88 |
-| Vehicles | 487 | 9 | 209 | 30 | 44 | 15 | 76 | 75 | 770 |
-| Visual | 245 | 4 | 315 | 71 | 41 | 17 | 228 | 184 | 672 |
-| Weapons | 19 | 3 | 25 | 45 | 9 | 3 | 17 | 19 | 98 |
-| Weather | 57 | 0 | 158 | 9 | 12 | 11 | 106 | 85 | 236 |
-| x-Core | 22 | 0 | 38 | 37 | 57 | 17 | 20 | 23 | 0 |
-| x-Engine | 2529 | 86 | 927 | 55 | 53 | 460 | 208 | 3559 | 0 |
-| x-Font | 78 | 1 | 10 | 3 | 32 | 5 | 8 | 24 | 0 |
-| x-Input | 7 | 0 | 0 | 121 | 24 | 0 | 28 | 5 | 0 |
-| x-Loading | 43 | 12 | 159 | 49 | 62 | 33 | 102 | 686 | 0 |
-| x-Menu | 124 | 0 | 42 | 35 | 57 | 1 | 27 | 245 | 0 |
-| x-Save | 93 | 1 | 168 | 38 | 82 | 27 | 33 | 201 | 0 |
-| x-Streaming | 3 | 0 | 50 | 11 | 26 | 32 | 38 | 31 | 0 |
+| Audio | 204 | 9 | 168 | 24 | 17 | 8 | 98 | 96 | 413 |
+| Camera | 363 | 0 | 228 | 7 | 55 | 10 | 67 | 24 | 653 |
+| Collision | 25 | 0 | 15 | 0 | 6 | 5 | 14 | 204 | 46 |
+| Hud | 64 | 2 | 60 | 8 | 35 | 1 | 36 | 594 | 167 |
+| Lod | 33 | 0 | 35 | 0 | 3 | 10 | 30 | 7 | 71 |
+| Misc | 275 | 15 | 112 | 15 | 46 | 25 | 141 | 246 | 448 |
+| Missions | 24 | 0 | 47 | 5 | 33 | 6 | 89 | 52 | 109 |
+| Peds | 409 | 4 | 254 | 7 | 41 | 9 | 52 | 683 | 711 |
+| Physics | 94 | 0 | 20 | 1 | 3 | 0 | 5 | 36 | 118 |
+| Traffic | 47 | 2 | 21 | 1 | 8 | 12 | 26 | 9 | 77 |
+| Vehicles | 480 | 9 | 146 | 17 | 33 | 11 | 40 | 74 | 676 |
+| Visual | 275 | 4 | 334 | 65 | 240 | 24 | 222 | 184 | 914 |
+| Weapons | 36 | 3 | 32 | 1 | 15 | 3 | 38 | 34 | 84 |
+| Weather | 115 | 0 | 155 | 17 | 19 | 13 | 144 | 84 | 306 |
+| x-Cheat | 1 | 0 | 4 | 0 | 51 | 0 | 5 | 0 | 0 |
+| x-Core | 145 | 0 | 158 | 9 | 105 | 64 | 54 | 112 | 0 |
+| x-Engine | 2429 | 86 | 600 | 34 | 21 | 426 | 191 | 3457 | 0 |
+| x-Font | 63 | 1 | 0 | 2 | 0 | 4 | 5 | 18 | 0 |
+| x-Ids | 41 | 0 | 525 | 244 | 166 | 61 | 42 | 69 | 0 |
+| x-Input | 48 | 0 | 155 | 194 | 85 | 16 | 34 | 30 | 0 |
+| x-Loading | 33 | 12 | 68 | 9 | 28 | 5 | 75 | 651 | 0 |
+| x-Menu | 129 | 0 | 38 | 17 | 58 | 1 | 25 | 244 | 0 |
+| x-Save | 114 | 1 | 150 | 18 | 76 | 19 | 35 | 205 | 0 |
+| x-Streaming | 3 | 0 | 6 | 3 | 8 | 13 | 17 | 21 | 0 |
 
 Références par sous-système de code : x-Engine 23179, Peds 11638, Vehicles 7722, Visual 7116, Misc 6589, Missions 6362, Audio 4536, Hud 4518, Camera 4031, x-Loading 3212, Traffic 2740, Weather 2593, x-Menu 2480, x-Save 1874, x-Streaming 1090, x-Core 1081, Collision 1058, Physics 953, Weapons 944, x-Replay 778, x-Font 601, Lod 534, x-Input 363
 
 Exemples (les 8 floats les plus utilisés par zone) :
 
 - Audio : 862D04 (ro), 862D38 (ro), 862D18 (ro), 862D28 (ro), 862D1C (ro), 862D20 (ro), 862D24 (ro), 8CBD98
-- Camera : 859B50 (ro), 8CCB84, B7C508, B7C50C, B7C510, 8630F8 (ro), 8631AC (ro), B6EC18
-- Collision : 858BAC (ro), 858BA0 (ro), 858C0C (ro), 858C10 (ro), 863E54 (ro), 863E58 (ro), 863E5C (ro), 863E60 (ro)
+- Camera : C3EF9C, B6F178, 859B50 (ro), C3EFA0, 8D5038, 8CCB84, 8630F8 (ro), 8631AC (ro)
+- Collision : B6EC6C, 858BAC (ro), 8A5B18, 858BA0 (ro), 858C0C (ro), 858C10 (ro), 863E54 (ro), 863E58 (ro)
 - Hud : BA8314, BAA248, BAA24C, 86503C (ro), BA8308, BA830C, BAA3DC, BAA468
-- Lod : B76870, B76874, B76878, B7684C, B7C548, 863E08 (ro), 863E14 (ro), 8CD808
-- Misc : 859014 (ro), 858FE8 (ro), 858F44 (ro), C4D95C, 858EF4 (ro), 859948 (ro), 863984 (ro), 858EF0 (ro)
-- Missions : A43C80, A43C84, A43C88, A43C8C, A43C90, A43C94, A43C9C, A44498
-- Peds : B6F178, 863244 (ro), 863A3C (ro), 86FC2C (ro), 8D22B0, 85B320 (ro), 86C310 (ro), 858BF8 (ro)
-- Physics : 863C20 (ro), B7C518, B7C51C, B7C520, B7C528, B7C52C, B7C530, 8CD7B0
-- Traffic : 858C50 (ro), 859A8C (ro), 858FEC (ro), C0BC38, 858CD0 (ro), 859010 (ro), 859AA8 (ro), 9690BC
-- Vehicles : 870FD0 (ro), 859018 (ro), C81308, 871284 (ro), 85F0FC (ro), 862D68 (ro), 859CD8 (ro), 86CD78 (ro)
-- Visual : 85A6E8 (ro), C3EF9C, C3EFA0, C80460, C80464, 85A7D0 (ro), C4B8D8, C401EC
-- Weapons : 872C30 (ro), 872C60 (ro), C8A898, 872C1C (ro), 872C20 (ro), 872C64 (ro), 872C68 (ro), 872C6C (ro)
-- Weather : 8CD060, C812FC, C81304, B7C4A0, C812F4, C81334, 864E08 (ro), 872838 (ro)
+- Lod : B76870, 8CD800, 8CD804, B76874, B76878, C88044, C88038, C88040
+- Misc : 859014 (ro), 858FE8 (ro), 858F44 (ro), C4D95C, 858EF4 (ro), 859948 (ro), 858EF0 (ro), 85A5C4 (ro)
+- Missions : A43C80, A43C84, A43C88, A43C8C, A43C90, A43C94, A43C9C, 96AB5C
+- Peds : 863244 (ro), 863A3C (ro), 86FC2C (ro), 8D22B0, 85B320 (ro), 8D2530, 86C310 (ro), 858BF8 (ro)
+- Physics : 863984 (ro), 863C20 (ro), 8D32C8, 8CD7B0, 8CD7B4, 863B58 (ro), 863B5C (ro), 863B60 (ro)
+- Traffic : 858C50 (ro), 8A5B20, 859A8C (ro), 858FEC (ro), C0BC38, C0BC40, C0BC48, 858CD0 (ro)
+- Vehicles : 870FD0 (ro), 859018 (ro), 871284 (ro), 85F0FC (ro), 862D68 (ro), 859CD8 (ro), 86CD78 (ro), 859AEC (ro)
+- Visual : 85A6E8 (ro), 8D12C0, 85A7D0 (ro), C4B8D8, C401EC, C401F0, C40208, C4020C
+- Weapons : 872C30 (ro), 872C60 (ro), 8D610C, C8A898, 872C1C (ro), 872C20 (ro), 872C64 (ro), 872C68 (ro)
+- Weather : C81308, C81300, 8CD060, B7C508, B7C50C, B7C510, B7C4E4, C21178
