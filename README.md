@@ -13,6 +13,19 @@ The longer you play, the higher the **entropy**: more zones at once, harder and 
 > **It will crash.** Writing random values into a running game crashes it sometimes, by design. The mod learns from
 > every crash (see [Blacklist](#blacklist)) and the save is never corrupted, but keep a backup of your saves anyway.
 
+## SA.Randomizer and Rainbomizer
+
+This mod was inspired by **[Rainbomizer](https://github.com/Parik27/SA.Rainbomizer)**, and it does not try to replace it. They are two different things:
+
+- **Rainbomizer** shuffles the game's content: cars, peds, weapons, missions, colours, voices, radio... Each change
+  is chosen by hand to stay fun and playable. The game stays itself, its content just comes out in a random order.
+- **SA.Randomizer** is a "real" randomizer: nothing is chosen. It writes random values straight into the game's
+  memory and lets the engine deal with them. Nobody knows what a value will do before it is written, not even the
+  mod. The result is stranger, never the same twice, and sometimes it crashes.
+
+Rainbomizer is a great mod, made with a lot of care: if you want a randomized game you can play from start to
+finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this one.
+
 ## Features
 
 **Zones**
