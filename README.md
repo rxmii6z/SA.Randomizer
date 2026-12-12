@@ -36,10 +36,38 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 - plus the game's objects: every ped, car and object in the world (speeds, mass, AI, autopilot...), the handling
   of every vehicle, weapon stats, model infos, the collision models, the road network
 - **Deform**: the buildings, roads and ground within 70 m of you are bent, drawn mesh and collision both
+- each zone run has a glitch style, shown on its card: **drift** (values pushed a bit), **extreme** (x10, /10),
+  **zeroed**, **inverted**, **swapped** (the value of another setting of the same zone) or **bit flips**. A run
+  writes many different values rather than the same ones again
+
+**Modes** (`Mode`, or Settings in the menu)
+- **time**: the entropy rises over `Speed` minutes of play, zones start on their own
+- **events**: what you do starts the zone that goes with it: a crash (Vehicles, Deform, Physics), shots (Weapons,
+  Peds, Audio), getting hurt, wanted stars (Traffic, Peds), a long fall (Physics, Collision), speed (Camera, LOD,
+  Visual). Each event adds entropy, calm play takes it back down
+- **contamination**: each 500 m square of the map has its own entropy; it rises where you stay and spills to the
+  squares around. Go back to a quiet part of the map to calm things down
+- **roulette**: every `RouletteMinutes`, three zones show up at the top of the screen: pick one with 1 / 2 / 3
+  within 10 s, or chance picks
+- **sandbox**: nothing on its own, zones are started from the menu (Tools) or F12
+
+**Survival** (F6 > Randomizer Mode > Survival)
+- hold on as long as possible while the game falls apart. The rules are fixed (ruleset **S1**, your ini does not
+  count), so everyone's scores can be compared:
+  - all zones but Missions, the damage stays when a zone ends (except Camera, Visual and HUD)
+  - the entropy goes from 0 to 100 % in 12 minutes, up to 4 zones at once
+- score: 10 points a second x (1 + 4 x entropy) x (1 + 0.5 x zones running), plus a bonus for every zone you live
+  through and every 5-minute stage (1 000 x the stage)
+- 3 jokers: F10 repairs everything for 20 % of your points. F8 costs 5 %. No pause, no saving during a run
+- the run ends when you are wasted or busted, load another save, give up from the menu, or the game crashes (the
+  score is kept every second)
+- **daily challenge**: the same zones in the same order for everyone today, to compare with friends
+- your top 10 is in the menu and in `SA.Randomizer.scores.txt`
 
 **Entropy**
-- rises from 0 to 100 % over `Speed` minutes of play: how many zones run at once, how hard and how long
-- on-screen meter with the active zones, the number of values changed and the blacklist size
+- how many zones run at once, how hard and how long
+- HUD: an entropy bar under the radar, and a card for each running zone (time left, then "repaired" or "kept");
+  the number of values changed and the blacklist size are in the menu (Tools)
 - `Seed`: the same number gives the same sequence of zones and values
 
 **Safety**
@@ -71,9 +99,10 @@ Every option is explained in [SA.Randomizer.ini](SA.Randomizer.ini). Changes per
 
 | Key | Action |
 |---|---|
+| F6 | in-game menu: Randomizer Mode (Survival), zones, settings and tools, changed in game and saved to the ini |
 | F12 | corrupt a zone now |
 | F11 | pause / resume |
-| F10 | put everything back and reset the entropy to 0 |
+| F10 | put everything back and reset the entropy to 0 (in Survival: a joker) |
 | F8 | "this is broken": the last writes get a point and everything is put back |
 
 All four can be changed in the ini (`KeyForce`, `KeyPause`, `KeyReset`, `KeyBlame`, Windows virtual-key codes).
@@ -86,7 +115,7 @@ All four can be changed in the ini (`KeyForce`, `KeyPause`, `KeyReset`, `KeyBlam
 ## Install
 
 1. Extract the zip next to `gta_sa.exe` or in its `scripts\` folder: `SA.Randomizer.asi` and `SA.Randomizer.ini`.
-2. Start the game and load a save. The meter shows up at the bottom right.
+2. Start the game and load a save. The entropy bar shows up under the radar.
 
 To remove it, delete `SA.Randomizer.asi`. Your saves are untouched.
 
@@ -97,6 +126,8 @@ To remove it, delete `SA.Randomizer.asi`. Your saves are untouched.
 | `SA.Randomizer.log` | what the mod did this run (zones, crashes, blacklist) |
 | `SA.Randomizer.journal.log` | every write of this run, read at the next start to learn from a crash |
 | `SA.Randomizer.suspects.txt` | the blacklist: suspects and banned values. Delete it to start over |
+| `SA.Randomizer.scores.txt` | your Survival top 10 |
+| `SA.Randomizer.run.txt` | the Survival run in progress (scored at the next start if the game dies) |
 
 ## Coop with SA:COOP
 

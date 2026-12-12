@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <cstdint>
 
-constexpr const char* Version = "1.0.0";
+constexpr const char* Version = "0.1-test";
 
 void Log(const char* fmt, ...);
 
@@ -11,7 +11,9 @@ void Log(const char* fmt, ...);
 // glitches picked from a given seed does not depend on what the glitches themselves draw.
 struct Rng {
     uint32_t s = 0x9E3779B9u;
-    void Seed(uint32_t v) { s = v ? v : 0x9E3779B9u; }
+    // The seed goes through a hash first: xorshift alone gives related streams for close seeds (1, 2, 3...).
+    static uint32_t Hash(uint32_t x) { x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16; return x; }
+    void Seed(uint32_t v) { s = Hash(v ^ 0x9E3779B9u); if (!s) s = 0x9E3779B9u; }
     uint32_t Next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
     float F() { return float(Next() >> 8) * (1.0f / 16777216.0f); }               // [0, 1)
     float Range(float a, float b) { return a + (b - a) * F(); }

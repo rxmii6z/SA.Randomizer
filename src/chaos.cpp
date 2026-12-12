@@ -47,6 +47,10 @@ struct Active {
     // same global writes); the objects one also on what is in the pools here, which differs between players.
     Rng rng, rngObj;
     int64_t id = -1;          // Sync=1: the time slot that started it
+    uint32_t serial = 0;      // launch number, for the HUD cards
+    float e = 0;              // entropy when it started
+    int style = 0;            // the run's glitch style (Style)
+    std::unordered_set<uint32_t> touched;   // addresses this run wrote: a run hits many, not the same ones again
 };
 constexpr int MaxActive = 8;
 Active g_active[MaxActive];
@@ -54,9 +58,17 @@ struct Change { uint32_t addr, key; uint8_t owner, pool; uint16_t slot; uint32_t
 std::deque<Change> g_changes;   // oldest first
 uint32_t g_written = 0;         // writes since start: g_changes.back() is write number g_written - 1
 float g_nextIn = 8.0f;
+bool  g_auto = true;            // zones start on their own (time and contamination modes)
+uint32_t g_launches = 0;
+std::unordered_map<uint32_t, uint32_t> g_recent;   // address -> g_written when last written (any run)
+// The last zone ends, for the HUD (repaired or kept). Read by number: g_endCount ends since start.
+constexpr int EndRing = 32;
+ZoneEnd g_ends[EndRing];
+uint32_t g_endCount = 0;
 
 FILE* g_journal = nullptr;
 wchar_t g_journalPath[MAX_PATH], g_blackPath[MAX_PATH], g_susPath[MAX_PATH];
+wchar_t g_iniPath[MAX_PATH];
 volatile bool g_crashed = false;
 volatile int g_writesSinceCrash = 0;   // a fault the game survives can come again: noted once per new writes
 PVOID g_veh = nullptr;
@@ -72,7 +84,14 @@ constexpr Span Excluded[] = {
     {0xA9B0C8, 0xAAE948},   // CModelInfo::ms_modelInfoPtrs
     {0xB74480, 0xB744C0},   // CPools
     {0xB72CB0, 0xB73800},   // keyboard, mouse and pad states (a "held" key: Esc pressed every frame)
-    {0xB7CB40, 0xB7CBA0},   // CTimer
+    // CTimer, from the QueryPerformanceCounter pointer (0xB7CB28) on: the code map put the timer's code with the
+    // weather's (same address range), and a changed cycles-per-millisecond (0xB7CB2C) breaks every frame's
+    // time step: the whole picture shakes. 0xC7C714: a flag CTimer::Update reads.
+    {0xB7CB28, 0xB7CBA0},
+    {0xC7C714, 0xC7C715},
+    // CRenderer: how many entities are in the visible, invisible, LOD and super LOD lists of this frame. A bigger
+    // count makes the render loop read past its list (crash at 0x553969).
+    {0xB76838, 0xB76848},
     {0xC71A40, 0xC71AB0},   // CFont details (the meter must stay readable)
     {0xB7CD00, 0xB7D200},   // CWorld::Players
     {0xBA6740, 0xBA8400},   // FrontEndMenuManager
@@ -233,70 +252,172 @@ bool LooksLikePointer(uint32_t v) {
     return VirtualQuery(reinterpret_cast<void*>(uintptr_t(v)), &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT;
 }
 
-// New value for v from its original, by type. false: nothing sensible to write.
-bool Mutate(const ZVar& v, float s, Rng& rng, uint32_t& out) {
+// ---- glitch styles ----------------------------------------------------------------------------------------
+// Each zone run has a style, used by 70 % of its writes (the rest take any): the same zone twice no longer looks
+// the same. Low entropy is mostly drift, high entropy brings the others.
+enum Style { S_Drift, S_Extreme, S_Zero, S_Flip, S_Swap, S_Bits, StyleCount };
+const char* const StyleName[StyleCount] = {"drift", "extreme", "zeroed", "inverted", "swapped", "bit flips"};
+
+int PickStyle(Rng& r, float e) {
+    const float w[StyleCount] = {1.0f + 5.0f * (1.0f - e), 1.0f + 3.0f * e, 1.0f + e, 1.0f + e, 1.0f + 2.0f * e, 1.0f + 2.0f * e};
+    float total = 0.0f;
+    for (float x : w) total += x;
+    float x = r.F() * total;
+    for (int k = 0; k < StyleCount; ++k) {
+        if (x < w[k]) return k;
+        x -= w[k];
+    }
+    return S_Drift;
+}
+
+uint32_t ReadOriginal(uint32_t addr, int size) {
+    uint32_t v = 0;
+    if (!Undo::Original(addr, &v, size)) memcpy(&v, reinterpret_cast<void*>(uintptr_t(addr)), size_t(size));
+    return v;
+}
+
+// Swap: the value of another variable of the same type in the zone, a real value of the game in the wrong place.
+bool SwapValue(const ZVar& v, Rng& rng, uint32_t orig, uint32_t& out) {
+    const std::vector<int>& idx = g_index[v.zone];
+    if (idx.empty()) return false;
     const int size = TypeSize(v.type);
-    uint32_t orig = 0;
-    if (!Undo::Original(v.addr, &orig, size)) memcpy(&orig, reinterpret_cast<void*>(uintptr_t(v.addr)), size_t(size));
+    for (int t = 0; t < 8; ++t) {
+        const ZVar& o = g_zvars[idx[rng.Int(int(idx.size()))]];
+        if (o.type != v.type || o.addr == v.addr) continue;
+        const uint32_t x = ReadOriginal(o.addr, size);
+        if (x == orig) continue;
+        if (v.type == T_f32) { float f; memcpy(&f, &x, 4); if (!std::isfinite(f) || std::fabs(f) > 1e7f) continue; }
+        if (v.type == T_i32) {
+            // an integer gets another one of about its size: a count of 300 does not become 40 000
+            const int64_t a = int32_t(orig), b = int32_t(x), lim = std::max<int64_t>(64, 4 * (a < 0 ? -a : a));
+            if (LooksLikePointer(x) || b > lim || b < -lim) continue;
+        }
+        out = x;
+        return true;
+    }
+    return false;
+}
+
+// New value for v from its original, by type and style. false: nothing sensible to write.
+bool Mutate(const ZVar& v, float s, Rng& rng, uint32_t& out, int style) {
+    const int size = TypeSize(v.type);
+    const uint32_t mask = size == 1 ? 0xFFu : size == 2 ? 0xFFFFu : 0xFFFFFFFFu;
+    const uint32_t orig = ReadOriginal(v.addr, size) & mask;
     if (g_chaos) {   // raw random bytes of the variable's size
-        out = rng.Next();
-        if (size == 1) out &= 0xFF; else if (size == 2) out &= 0xFFFF;
+        out = rng.Next() & mask;
         return out != orig;
+    }
+    // A dword may really be a pointer the analysis took for an int: a value that points to memory is never
+    // touched, whatever the style. Neither is 0: it is often a null pointer the game fills when it needs it
+    // (0xC8A808: a weapon's effect, created when 0; set to 1 the game wrote through it and crashed).
+    if (v.type == T_i32 && (orig == 0 || LooksLikePointer(orig))) return false;
+    if (style == S_Swap) {
+        if (SwapValue(v, rng, orig, out)) return out != orig;
+        style = S_Extreme;   // objects with no globals in their zone, or nothing of that type
     }
     switch (v.type) {
     case T_f32: {
         float f;
         memcpy(&f, &orig, 4);
         if (!std::isfinite(f)) return false;
-        if (f == 0.0f) {
-            if (!rng.Chance(0.4f)) return false;
-            f = rng.Range(-1.0f, 1.0f) * (0.05f + 2.0f * s);
-        } else {
-            float k = 1.0f + rng.Range(0.1f, 0.5f + 3.5f * s);   // up to x4 / /4
-            if (rng.Chance(0.5f)) k = 1.0f / k;
-            if (rng.Chance(0.1f * s)) k = -k;
-            if (rng.Chance(0.05f * s)) k = rng.Range(-10.0f, 10.0f);
-            f *= k;
+        switch (style) {
+        case S_Extreme:
+            if (f == 0.0f) f = rng.Range(-1.0f, 1.0f) * (1.0f + 50.0f * s);
+            else {
+                const float k = rng.Range(4.0f, 8.0f + 40.0f * s);
+                f *= rng.Chance(0.5f) ? k : 1.0f / k;
+                if (rng.Chance(0.2f)) f = -f;
+            }
+            break;
+        case S_Zero: f = f == 0.0f ? 1.0f : 0.0f; break;
+        case S_Flip: if (f == 0.0f) return false; f = -f; break;
+        case S_Bits: {   // bits 16..24: the top of the mantissa (up to +-50 %) and the low exponent bits (x2, x4)
+            uint32_t b = orig ^ (1u << (16 + rng.Int(9)));
+            memcpy(&f, &b, 4);
+            if (!std::isfinite(f)) return false;
+            break;
+        }
+        default:
+            if (f == 0.0f) {
+                if (!rng.Chance(0.6f)) return false;
+                f = rng.Range(-1.0f, 1.0f) * (0.05f + 2.0f * s);
+            } else {
+                float k = 1.0f + rng.Range(0.1f, 0.5f + 3.5f * s);   // up to x4 / /4
+                if (rng.Chance(0.5f)) k = 1.0f / k;
+                if (rng.Chance(0.1f * s)) k = -k;
+                if (rng.Chance(0.05f * s)) k = rng.Range(-10.0f, 10.0f);
+                f *= k;
+            }
         }
         memcpy(&out, &f, 4);
         return out != orig;
     }
     case T_i32: {
         int i = int(orig);
-        // A dword may really be a pointer the analysis took for an int (written directly, read through an
-        // index elsewhere): 0 is often a null pointer the game tests before using, and a value that points to
-        // memory is an address. Neither is touched.
-        if (i == 0 || LooksLikePointer(orig)) return false;
-        if (i >= -1000 && i <= 1000) {
-            const int d = 1 + rng.Int(1 + int(4.0f * s));
-            i += rng.Chance(0.5f) ? d : -d;
-        } else {
-            const float k = 1.0f + rng.Range(0.1f, 0.2f + 0.6f * s) * (rng.Chance(0.5f) ? 1.0f : -1.0f);
-            i = int(float(i) * k);
+        const bool small = i >= -1000 && i <= 1000;
+        switch (style) {
+        case S_Extreme:
+            if (small) i += (rng.Chance(0.5f) ? 1 : -1) * (5 + rng.Int(20 + int(200.0f * s)));
+            else i = int(float(i) * (rng.Chance(0.5f) ? rng.Range(2.0f, 10.0f) : rng.Range(0.1f, 0.5f)));
+            break;
+        case S_Zero: i = 0; break;
+        case S_Flip: i = small ? -i : i ^ 1; break;
+        case S_Bits: i ^= 1 << rng.Int(16); break;
+        default:
+            if (small) {
+                const int d = 1 + rng.Int(1 + int(4.0f * s));
+                i += rng.Chance(0.5f) ? d : -d;
+            } else {
+                const float k = 1.0f + rng.Range(0.1f, 0.2f + 0.6f * s) * (rng.Chance(0.5f) ? 1.0f : -1.0f);
+                i = int(float(i) * k);
+            }
         }
         out = uint32_t(i);
         return out != orig;
     }
     case T_u16: {
-        int i = int(orig & 0xFFFF);
-        const int d = 1 + rng.Int(1 + int(8.0f * s));
-        i += rng.Chance(0.5f) ? d : -d;
+        int i = int(orig);
+        switch (style) {
+        case S_Extreme: i += (rng.Chance(0.5f) ? 1 : -1) * (10 + rng.Int(50 + int(400.0f * s))); break;
+        case S_Zero: i = i ? 0 : 1; break;
+        case S_Flip: i ^= 1; break;
+        case S_Bits: i ^= 1 << rng.Int(12); break;
+        default: {
+            const int d = 1 + rng.Int(1 + int(8.0f * s));
+            i += rng.Chance(0.5f) ? d : -d;
+        }
+        }
         i = i < 0 ? 0 : i > 0xFFFF ? 0xFFFF : i;
         out = uint32_t(i);
-        return out != (orig & 0xFFFF);
+        return out != orig;
     }
     default: {   // u8: a flag gets flipped, a small number moves
-        int i = int(orig & 0xFF);
-        if (i <= 1) i ^= 1;
-        else {
-            const int d = 1 + rng.Int(1 + int(4.0f * s));
-            i += rng.Chance(0.5f) ? d : -d;
-            i = i < 0 ? 0 : i > 255 ? 255 : i;
+        int i = int(orig);
+        switch (style) {
+        case S_Extreme: i = i <= 1 ? i ^ 1 : rng.Int(256); break;
+        case S_Zero: i = i ? 0 : 1; break;
+        case S_Flip: i = i <= 1 ? i ^ 1 : 255 - i; break;
+        case S_Bits: i ^= 1 << rng.Int(8); break;
+        default:
+            if (i <= 1) i ^= 1;
+            else {
+                const int d = 1 + rng.Int(1 + int(4.0f * s));
+                i += rng.Chance(0.5f) ? d : -d;
+                i = i < 0 ? 0 : i > 255 ? 255 : i;
+            }
         }
         out = uint32_t(i);
-        return out != (orig & 0xFF);
+        return out != orig;
     }
     }
+}
+
+// The same address again: rare inside a run (it would only redo the same glitch), less likely just after
+// another run wrote it.
+bool Repeat(const Active& z, uint32_t addr, Rng& w) {
+    if (z.touched.count(addr) && w.Chance(0.9f)) return true;
+    const auto it = g_recent.find(addr);
+    return it != g_recent.end() && g_written - it->second < 300 && w.Chance(0.6f);
 }
 
 void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool hold, uint8_t pool, uint16_t slot, uint32_t gen) {
@@ -305,6 +426,9 @@ void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool
     g_changes.push_back({addr, key, uint8_t(Owner(z.zone)), pool, slot, gen});
     ++g_written;
     if (hold) z.held.push_back({addr, val, uint8_t(size), pool, slot, gen});
+    z.touched.insert(addr);
+    if (g_recent.size() > 8192) g_recent.clear();
+    g_recent[addr] = g_written;
     ++z.writes;
     ++g_writesSinceCrash;
     while (int(g_changes.size()) > g_maxChanges) {
@@ -316,27 +440,29 @@ void Record(Active& z, uint32_t addr, uint32_t key, uint32_t val, int size, bool
 // A field of an object (a ped, a car, a table entry): blacklisted by field, not by address.
 // w: this write's own stream (see Writes). Tables, collision models and path nodes are the same on both
 // machines and are drawn from it; peds, cars and objects only exist here and come from the zone's local stream.
-bool WriteObject(Active& z, Rng& w) {
+bool WriteObject(Active& z, Rng& w, int style) {
     Objects::Target t;
     if (!Objects::Pick(z.zone, w, z.rngObj, z.strength, t) || g_black.count(t.key)) return false;
+    if (!Objects::Harmless(t.key) && Repeat(z, t.addr, t.shared ? w : z.rngObj)) return false;
     uint32_t val = t.value;   // shapes (collision, paths) come with their new value
     if (!t.direct) {
         const ZVar v{t.addr, uint8_t(z.zone), t.type, 0, 0};
-        if (!Mutate(v, z.strength, t.shared ? w : z.rngObj, val)) return false;
+        if (!Mutate(v, z.strength, t.shared ? w : z.rngObj, val, style)) return false;
     }
     Record(z, t.addr, t.key, val, TypeSize(t.type), Objects::Live(t.pool), t.pool, t.slot, t.gen);   // the AI rewrites some
     return true;
 }
 
-bool WriteOne(Active& z, Rng& w) {
+bool WriteOne(Active& z, Rng& w, int style) {
     const std::vector<int>& idx = g_index[z.zone];
-    if (Objects::Bytes(z.zone) && (idx.empty() || w.Chance(0.5f))) return WriteObject(z, w);
+    if (Objects::Bytes(z.zone) && (idx.empty() || w.Chance(0.5f))) return WriteObject(z, w, style);
     if (idx.empty()) return false;
     const ZVar& v = g_zvars[idx[w.Int(int(idx.size()))]];
     if (g_black.count(v.addr)) return false;
     if (v.users > 30 && !w.Chance(0.25f)) return false;   // shared by half the game: rarer
+    if (Repeat(z, v.addr, w)) return false;
     uint32_t val;
-    if (!Mutate(v, z.strength, w, val)) return false;
+    if (!Mutate(v, z.strength, w, val, style)) return false;
     Record(z, v.addr, v.addr, val, TypeSize(v.type), !(v.flags & (F_ReadOnly | F_NeverWritten)), 0, 0, 0);
     return true;
 }
@@ -349,7 +475,8 @@ void Writes(Active& z, int n) {
     for (int i = 0; i < n; ++i) {
         Rng w;
         w.Seed(z.rng.Next());
-        for (int tries = 0; tries < 30; ++tries) if (WriteOne(z, w)) break;
+        const int style = w.Chance(0.7f) ? z.style : PickStyle(w, z.e);
+        for (int tries = 0; tries < 30; ++tries) if (WriteOne(z, w, style)) break;
     }
 }
 
@@ -380,6 +507,8 @@ void End(int i, bool undo) {
     if (z.zone < 0) return;
     Log("zone %s end: %d writes%s", ZoneLabel[z.zone], z.writes, undo ? ", undone" : ", kept");
     if (undo) { Undo::Release(Owner(z.zone)); Objects::MeshChanged(); }
+    g_ends[g_endCount % EndRing] = {z.serial, z.zone, !undo};
+    ++g_endCount;
     z = Active{};
 }
 
@@ -396,16 +525,21 @@ void Launch(int zone, float e, float duration, uint32_t seed, int64_t id, float 
     z = Active{};
     z.zone = zone;
     z.id = id;
+    z.serial = ++g_launches;
     z.age = age;
     z.rng.Seed(seed);
     z.rngObj.Seed(seed ^ 0xA5A5F00Du);
+    z.e = e;
+    z.style = PickStyle(z.rng, e);
     z.strength = 0.3f + 0.7f * std::sqrt(e);
     z.duration = duration;
     z.rate = Lerp(0.5f, g_rateMax, e) * g_zoneRate[zone];
-    Log("zone %s start (entropy %.0f %%, %.0f writes/s for %.0f s%s)", ZoneLabel[zone], e * 100.0f, z.rate, z.duration - age,
+    Log("zone %s start (%s, entropy %.0f %%, %.0f writes/s for %.0f s%s)", ZoneLabel[zone], StyleName[z.style], e * 100.0f, z.rate, z.duration - age,
         id >= 0 ? ", sync" : "");
     if (age < 1.0f) Writes(z, 1 + int(z.rate * 0.5f));   // a small burst to make it felt at once
 }
+
+bool Usable(int k) { return g_zoneOn[k] && g_zoneWeight[k] > 0 && (!g_index[k].empty() || Objects::Bytes(k)); }
 
 // Weighted pick among the zones that can run (r: 0..1).
 int PickZone(float r, bool skipActive) {
@@ -520,6 +654,7 @@ int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) 
 }  // namespace
 
 void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
+    wcscpy_s(g_iniPath, ini);
     g_zoneDuration = float(IniInt(L"General", L"ZoneDuration", 20, ini));
     if (g_zoneDuration < 2.0f) g_zoneDuration = 2.0f;
     const int persistAll = IniInt(L"General", L"Persist", 0, ini);
@@ -585,6 +720,7 @@ void Tick(float dt, float e) {
         Hold(z);
     }
     if (g_sync) { SyncTick(); return; }
+    if (!g_auto) return;
     g_nextIn -= dt;
     if (g_nextIn <= 0.0f) {
         int active = 0;
@@ -595,6 +731,145 @@ void Tick(float dt, float e) {
 }
 
 void Force(float e) { Start(e); }
+
+bool ForceZone(int zone, float e) {
+    if (zone < 0 || zone >= ZoneCount || IsActive(zone)) return false;
+    if (g_index[zone].empty() && !Objects::Bytes(zone)) return false;
+    Launch(zone, e, Duration(zone, e, g_rng.F()), g_rng.Next(), -1, 0.0f);
+    return IsActive(zone);
+}
+
+void SetAuto(bool on) { g_auto = on; }
+
+int StartAmong(const int* zones, int n, float e) {
+    int active = 0;
+    for (const Active& z : g_active) active += z.zone >= 0;
+    if (active >= g_maxZones) return -1;
+    int total = 0, w[ZoneCount] = {};
+    for (int i = 0; i < n; ++i) {
+        const int k = zones[i];
+        if (k < 0 || k >= ZoneCount || !Usable(k) || IsActive(k)) continue;
+        w[k] = g_zoneWeight[k];
+        total += w[k];
+    }
+    if (!total) return -1;
+    int x = g_rng.Int(total);
+    for (int k = 0; k < ZoneCount; ++k) {
+        if (x < w[k]) { Launch(k, e, Duration(k, e, g_rng.F()), g_rng.Next(), -1, 0.0f); return IsActive(k) ? k : -1; }
+        x -= w[k];
+    }
+    return -1;
+}
+
+int PickZones(int* out, int n, uint32_t seed) {
+    Rng r;
+    r.Seed(seed);
+    bool taken[ZoneCount] = {};
+    int got = 0;
+    while (got < n) {
+        int total = 0, w[ZoneCount] = {};
+        for (int k = 0; k < ZoneCount; ++k)
+            if (!taken[k] && Usable(k) && !IsActive(k)) { w[k] = g_zoneWeight[k]; total += w[k]; }
+        if (!total) break;
+        int x = r.Int(total), k = 0;
+        while (x >= w[k]) x -= w[k++];
+        taken[k] = true;
+        out[got++] = k;
+    }
+    return got;
+}
+
+// ---- fixed rules (Survival): the player's own settings are kept aside for the time of a run ----------------
+struct Saved {
+    bool on[ZoneCount]; int weight[ZoneCount]; float rate[ZoneCount], length[ZoneCount]; bool persist[ZoneCount];
+    float zoneDuration, rateMax; int maxZones; bool chaos, sync, autoStart;
+};
+Saved g_saved;
+bool  g_ruled = false;
+
+void SetRules(const Rules* r) {
+    if (r && !g_ruled) {
+        for (int k = 0; k < ZoneCount; ++k) {
+            g_saved.on[k] = g_zoneOn[k]; g_saved.weight[k] = g_zoneWeight[k]; g_saved.rate[k] = g_zoneRate[k];
+            g_saved.length[k] = g_zoneLength[k]; g_saved.persist[k] = g_persist[k];
+        }
+        g_saved.zoneDuration = g_zoneDuration; g_saved.rateMax = g_rateMax; g_saved.maxZones = g_maxZones;
+        g_saved.chaos = g_chaos; g_saved.sync = g_sync; g_saved.autoStart = g_auto;
+        g_ruled = true;
+    }
+    if (r) {
+        for (int k = 0; k < ZoneCount; ++k) {
+            g_zoneOn[k] = r->on[k]; g_zoneWeight[k] = r->weight[k]; g_zoneRate[k] = r->rate[k];
+            g_zoneLength[k] = r->length[k]; g_persist[k] = r->persist[k];
+        }
+        g_zoneDuration = r->zoneDuration; g_rateMax = r->rateMax; g_maxZones = r->maxZones;
+        g_chaos = false; g_sync = false; g_auto = true;
+        g_nextIn = 5.0f;
+        g_rng.Seed(r->seed);
+        return;
+    }
+    if (!g_ruled) return;
+    for (int k = 0; k < ZoneCount; ++k) {
+        g_zoneOn[k] = g_saved.on[k]; g_zoneWeight[k] = g_saved.weight[k]; g_zoneRate[k] = g_saved.rate[k];
+        g_zoneLength[k] = g_saved.length[k]; g_persist[k] = g_saved.persist[k];
+    }
+    g_zoneDuration = g_saved.zoneDuration; g_rateMax = g_saved.rateMax; g_maxZones = g_saved.maxZones;
+    g_chaos = g_saved.chaos; g_sync = g_saved.sync; g_auto = g_saved.autoStart;
+    g_ruled = false;
+}
+
+int ActiveCount() {
+    int n = 0;
+    for (const Active& z : g_active) n += z.zone >= 0;
+    return n;
+}
+
+// ---- settings, from the in-game menu: applied now and written to the ini -----------------------------------
+void GetZone(int k, ZoneCfg& c) {
+    c.on = g_zoneOn[k];
+    c.weight = g_zoneWeight[k];
+    c.duration = int(g_zoneLength[k] * 100.0f + 0.5f);
+    c.rate = int(g_zoneRate[k] * 100.0f + 0.5f);
+    c.persist = g_persist[k];
+}
+
+void IniWrite(const wchar_t* sec, const wchar_t* key, int v) {
+    wchar_t buf[16];
+    swprintf_s(buf, L"%d", v);
+    WritePrivateProfileStringW(sec, key, buf, g_iniPath);
+}
+
+void SetZone(int k, const ZoneCfg& c) {
+    g_zoneOn[k] = c.on;
+    g_zoneWeight[k] = c.weight;
+    g_zoneLength[k] = float(c.duration) / 100.0f;
+    g_zoneRate[k] = float(c.rate) / 100.0f;
+    g_persist[k] = c.persist;
+    wchar_t sec[32];
+    swprintf_s(sec, L"%hs", ZoneSection[k]);
+    IniWrite(sec, L"Enabled", c.on);
+    IniWrite(sec, L"Weight", c.weight);
+    IniWrite(sec, L"Duration", c.duration);
+    IniWrite(sec, L"Rate", c.rate);
+    IniWrite(sec, L"Persist", c.persist);
+}
+
+void GetGeneral(GeneralCfg& c) {
+    c.writesPerSecond = int(g_rateMax + 0.5f);
+    c.maxZones = g_maxZones;
+    c.raw = g_chaos;
+}
+
+void SetGeneral(const GeneralCfg& c) {
+    g_rateMax = float(c.writesPerSecond);
+    g_maxZones = c.maxZones < 1 ? 1 : c.maxZones > MaxActive ? MaxActive : c.maxZones;
+    g_chaos = c.raw;
+    IniWrite(L"General", L"WritesPerSecond", c.writesPerSecond);
+    IniWrite(L"General", L"MaxZones", g_maxZones);
+    IniWrite(L"General", L"Chaos", c.raw);
+}
+
+int MaxZonesLimit() { return MaxActive; }
 
 void StopAll() {
     for (const Active& z : g_active)
@@ -678,12 +953,20 @@ bool Synced(float& entropy01, uint32_t* seed) {
 }
 int Suspects() { int n = 0; for (const auto& [k, s] : g_sus) if (s.points && s.points < g_banPoints) ++n; return n; }
 
-bool ActiveInfo(int i, const char*& label, int& writes, float& left) {
+bool ActiveView(int i, ZoneView& v) {
     int n = 0;
     for (const Active& z : g_active) {
         if (z.zone < 0) continue;
-        if (n++ == i) { label = ZoneLabel[z.zone]; writes = z.writes; left = z.duration - z.age; return true; }
+        if (n++ == i) { v = {z.serial, z.zone, z.writes, z.age, z.duration, g_persist[z.zone], StyleName[z.style]}; return true; }
     }
     return false;
+}
+
+uint32_t EndCount() { return g_endCount; }
+
+bool GetEnd(uint32_t n, ZoneEnd& e) {
+    if (n >= g_endCount || g_endCount - n > uint32_t(EndRing)) return false;
+    e = g_ends[n % EndRing];
+    return true;
 }
 }  // namespace Chaos

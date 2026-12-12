@@ -270,3 +270,54 @@ Le but : remplir la liste noire très vite, sans jouer.
 - Now: player teleported (on foot) to a random map spot per batch (CStreaming::LoadScene 0x40ED80, FindGroundZForCoord 0x569660);
   raw random values during learning (`[Learning] Raw=1`, `Teleport=1`); multi-pass (cleared list reset, `P n` in learn.txt);
   MaxRestarts default 200.
+
+---
+
+# v1.1 — interface en jeu, modes d'activation, mode Survie (décidé le 12/12/2026)
+
+Ordre : chaque étape est testée en jeu avant la suivante.
+
+## A. Menu en jeu (F6) — FAIT (testé le 12/12/2026)
+- S'ouvre par-dessus le jeu, qui est en pause pendant ce temps ; dessiné avec CFont et des rectangles (CSprite2d::DrawRect).
+- Flèches pour naviguer, Entrée pour valider, Échap ou F6 pour fermer ; les touches ne doivent pas passer au jeu.
+- Onglets :
+  - **Mode** : Temps, Événements, Contamination, Roulette, Bac à sable, Survie ;
+  - **Zones** : On/Off, Poids, Durée, Débit, Persist par zone ;
+  - **Outils** : lancer une zone précise, tout réparer, blâmer, liste des bannies ;
+  - **Records** : le top 10 de la Survie.
+- Tout est réécrit dans l'ini (WritePrivateProfileString).
+
+## B. HUD — codé le 12/12/2026
+- Barre d'entropie fine sous le radar, à la place du texte en bas à droite.
+- Carte de zone : elle glisse sur le côté quand une zone démarre (nom en grand, couleur par zone, barre de
+  temps), puis disparaît en fondu avec « réparé » ou « gardé ».
+- Les compteurs (corrompues, bannies, suspects) passent dans le menu.
+
+## C. Modes d'activation (`[General] Mode=`) — codé le 12/12/2026, à tester en jeu
+- **Temps** : l'actuel, l'entropie monte avec le temps de jeu.
+- **Événements** : une action déclenche la zone qui va avec. Accident ou voiture abîmée → Véhicules/Deform ;
+  tirs, kills → Armes/Piétons ; étoiles de recherche → Trafic/Piétons ; grosse chute → Physique ; dans l'eau →
+  Collision ; vitesse élevée → Caméra/LOD. Chaque événement ajoute aussi un peu d'entropie.
+- Fait : le quartier est un carré de 500 m (grille 12 x 12) plutôt qu'une zone de navigation du jeu : plus simple et sûr.
+  L'eau n'est pas un événement (pas d'adresse sûre) ; « blessé » a été ajouté (Piétons, Armes, HUD).
+- **Contamination** : une entropie par quartier de la map (zones de navigation du jeu). Elle monte là où le
+  joueur passe du temps et déborde sur les quartiers voisins ; les zones qui démarrent dépendent de l'entropie
+  du quartier où il se trouve.
+- **Roulette** : toutes les X minutes, 3 zones au choix (touches 1/2/3), puis le hasard si personne ne choisit.
+- **Bac à sable** : rien d'automatique, tout se lance depuis le menu.
+
+## D. Mode Survie — codé le 12/12/2026 (menu F6 > Randomizer Mode), à tester en jeu
+L'idée : tenir le plus longtemps possible pendant que le jeu se décompose ; plus on tient, plus on marque.
+- **Une partie** commence depuis le menu (ou au chargement d'une sauvegarde si `Survival=1`). Les zones
+  arrivent plus vite et tout est gardé (Persist forcé) : rien ne se répare tout seul.
+- **Fin de partie** : Wasted, Busted, un crash ou un gel du jeu. Le score est enregistré chaque seconde, donc
+  un crash compte quand même.
+- **Score** : des points chaque seconde × un multiplicateur (entropie × nombre de zones actives). Bonus quand
+  une zone se termine et qu'on est toujours en vie, et à chaque palier de 5 minutes (bandeau « PALIER 3 »).
+- **Jokers** : 3 réparations (F10) par partie, chacune coûte des points ; F8 coûte aussi des points.
+- **Records** : top 10 dans `SA.Randomizer.scores.txt` (score, durée, date, seed, mode), affiché dans le menu.
+- **Écran de fin** : « PARTIE TERMINÉE  12:34  45 210 pts », avec « NOUVEAU RECORD » si c'est le cas.
+- **Défi du jour** : une seed tirée de la date, la même pour tout le monde, pour comparer les scores entre
+  amis (le mode Sync sait déjà dériver tout du temps UTC).
+- Pas de sauvegarde pendant une partie de Survie (comme avant pour le Learning), pour qu'on ne puisse pas
+  recharger à l'infini.

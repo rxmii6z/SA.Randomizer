@@ -9,6 +9,10 @@
 #include "undo.h"
 #include "chaos.h"
 #include "safety.h"
+#include "menu.h"
+#include "hud.h"
+#include "modes.h"
+#include "survival.h"
 #include <cstdio>
 #include <cstdarg>
 #include <cmath>
@@ -26,7 +30,8 @@ float g_entropy = 0.0f;
 float g_startEntropy = 0.0f;
 uint32_t g_seed = 0;
 bool  g_showMeter = true, g_showNames = true;
-int   g_keyReset = VK_F10, g_keyPause = VK_F11, g_keyForce = VK_F12, g_keyBlame = VK_F8;
+int   g_keyReset = VK_F10, g_keyPause = VK_F11, g_keyForce = VK_F12, g_keyBlame = VK_F8, g_keyMenu = VK_F6;
+wchar_t g_ini[MAX_PATH];
 
 // ---- engine state ------------------------------------------------------------------------------------------
 Rng    g_rng;
@@ -127,13 +132,20 @@ void EngineTick() {
     if (dt < 0.0f) dt = 0.0f;
     if (dt > 0.25f) dt = 0.25f;   // loading hitch, breakpoint...
 
+    Menu::Tick();
+    if (Menu::Open()) { g_tickPlaying = false; return; }   // the game is paused under it: zones wait too
+
     if (FocusOk()) {
-        if (KeyPressed(g_keyReset)) { StopAll(); g_entropy = 0.0f; Log("reset (F10)"); }
-        if (KeyPressed(g_keyPause)) {
+        const bool run = Survival::Active();
+        if (KeyPressed(g_keyReset)) {
+            if (run) { if (!Survival::Joker()) Log("survival: no joker left"); }   // a repair costs points, 3 per run
+            else { StopAll(); Modes::Reset(); g_entropy = 0.0f; Log("reset (F10)"); }
+        }
+        if (KeyPressed(g_keyPause) && !run) {   // no pause in a run: the chaos would wait forever
             g_paused = !g_paused; if (g_paused) StopAll(); Log(g_paused ? "paused" : "resumed");
         }
         if (KeyPressed(g_keyForce) && !g_paused && Playing()) Chaos::Force(E01());
-        if (KeyPressed(g_keyBlame)) Chaos::Blame();
+        if (KeyPressed(g_keyBlame)) { Chaos::Blame(); Survival::Blamed(); }
     }
 
     const bool cut = Mem<uint8_t>(Addr::CutsceneRun) != 0;
@@ -143,11 +155,12 @@ void EngineTick() {
     if (g_paused || !Playing()) return;
 
     float synced;
-    if (Chaos::Synced(synced)) g_entropy = synced * 100.0f;   // Sync=1: the clock decides, the same for both players
-    else if (g_speedMinutes > 0.0f) {
-        g_entropy += dt * 100.0f / (g_speedMinutes * 60.0f);
-        if (g_entropy > 100.0f) g_entropy = 100.0f;
-    }
+    static bool s_wasRun = false;
+    if (Survival::Active()) Survival::Tick(dt, g_entropy);   // fixed rules: its own clock and score
+    else if (Chaos::Synced(synced)) g_entropy = synced * 100.0f;   // Sync=1: the clock decides, the same for both players
+    else Modes::Tick(dt, g_entropy, g_speedMinutes);
+    if (s_wasRun && !Survival::Active()) g_entropy = g_startEntropy;   // the run is over: back to the player's mode
+    s_wasRun = Survival::Active();
     Chaos::Tick(dt, E01());
     if (Chaos::AnyActive()) SafetyNet();
     // Thrown out 3 times within 2 s: a value written before the first throw keeps doing it. The guard alone
@@ -188,6 +201,7 @@ constexpr uintptr_t SITE_Save = 0x619081, EXPECT_Save = 0x5D13E0;   // call CGen
 using SaveFn = char(__cdecl*)(int);
 SaveFn g_origSave = nullptr;
 char __cdecl HookedSave(int a) {
+    if (Survival::Active()) { Log("save refused: a Survival run is on"); return 0; }   // no reloading a run
     Undo::Suspend();
     const char r = g_origSave(a);
     Undo::Resume();
@@ -275,67 +289,19 @@ void __cdecl HookedGameProcess() {
     EngineTick();
 }
 
-// ---- on-screen meter ---------------------------------------------------------------------------------------
-using FontF2 = void(__cdecl*)(float, float);
-using FontB1 = void(__cdecl*)(uint8_t);
-using FontB2 = void(__cdecl*)(uint8_t, uint8_t);
-using FontU4 = void(__cdecl*)(uint32_t);
-using FontF1 = void(__cdecl*)(float);
-using FontPrint = void(__cdecl*)(float, float, const char*);
-
-void DrawMeter() {
-    if (!g_showMeter || Mem<int>(Addr::GameState) != 9 || Mem<uint8_t>(Addr::MenuActive) || Mem<uint8_t>(Addr::CutsceneRun)) return;
-    const float w = float(Mem<int>(Addr::ScreenW)), h = float(Mem<int>(Addr::ScreenH));
-    if (w < 64 || h < 64) return;
-    const float sx = w / 640.0f, sy = h / 448.0f;
-    reinterpret_cast<FontB1>(0x719490)(1);               // SetFontStyle
-    reinterpret_cast<FontB1>(0x7195B0)(1);               // SetProportional
-    reinterpret_cast<FontB2>(0x7195C0)(0, 0);            // SetBackground off
-    reinterpret_cast<FontB1>(0x719600)(0);               // SetJustify off
-    reinterpret_cast<FontB1>(0x719610)(2);               // SetOrientation right
-    reinterpret_cast<FontF1>(0x7194D0)(w);               // SetWrapx: the screen width
-    reinterpret_cast<FontF1>(0x7194F0)(0.0f);            // SetRightJustifyWrap: to the left edge (no wrap)
-    reinterpret_cast<FontF1>(0x7194E0)(w);               // SetCentreSize
-    reinterpret_cast<FontF1>(0x719500)(255.0f);          // SetAlphaFade
-    reinterpret_cast<FontU4>(0x719510)(0xFF000000u);     // SetDropColor: black (the outline colour)
-    reinterpret_cast<FontB1>(0x719590)(1);               // SetEdge: black outline (clears the drop shadow)
-    reinterpret_cast<FontF1>(0x719420)(0.0f);            // SetSlant
-    reinterpret_cast<FontF2>(0x719380)(0.30f * sx, 0.75f * sy);   // SetScale
-
-    const float x = w - 12.0f * sx, step = 13.0f * sy;
-    float y = h - 70.0f * sy;
-    auto print = [&](const char* s, uint32_t rgba) {
-        reinterpret_cast<FontU4>(0x719430)(rgba);        // SetColor, 0xAABBGGRR
-        reinterpret_cast<FontPrint>(0x71A700)(x, y, s);
-        y -= step;
-    };
-    // Bar: green -> yellow -> red with the entropy.
-    const float e = E01();
-    const uint32_t r = uint32_t(e < 0.5f ? 255.0f * e * 2.0f : 255.0f), g = uint32_t(e < 0.5f ? 255.0f : 255.0f * (1.0f - e) * 2.0f);
-    const uint32_t col = 0xFF000000u | (40u << 16) | (g << 8) | r;
-    char bar[64], line[96];
-    const int filled = int(e * 20.0f + 0.5f);
-    for (int i = 0; i < 20; ++i) bar[i] = i < filled ? '|' : '.';
-    bar[20] = 0;
-    snprintf(line, sizeof(line), g_paused ? "ENTROPY %.0f%% [%s] PAUSED" : "ENTROPY %.0f%% [%s]", g_entropy, bar);
-    print(line, col);
+// ---- HUD ---------------------------------------------------------------------------------------------------
+void DrawHud() {
+    Hud::State st{E01(), g_paused, false, g_seed, g_showMeter, g_showNames, Survival::Active() ? "survival" : Modes::Name(Modes::Get())};
     float synced;
     uint32_t syncSeed = 0;
-    if (Chaos::Synced(synced, &syncSeed)) { snprintf(line, sizeof(line), "SYNC seed %u", syncSeed); print(line, 0xFFC8FFC8u); }
-    else if (g_seed) { snprintf(line, sizeof(line), "SEED %u", g_seed); print(line, 0xFFC8C8C8u); }
-    snprintf(line, sizeof(line), "%d values corrupted, %d banned, %d suspects", Chaos::Changes(), Chaos::Blacklisted(), Chaos::Suspects());
-    print(line, 0xFF3030FFu);
-    if (g_showNames) {
-        const char* label; int writes; float left;
-        for (int i = 0; Chaos::ActiveInfo(i, label, writes, left); ++i) { snprintf(line, sizeof(line), "%s %d  %.0fs", label, writes, left); print(line, 0xFFB4B4B4u); }
-    }
-    reinterpret_cast<VoidFn>(0x719840)();                // RenderFontBuffer
-
+    if (Chaos::Synced(synced, &syncSeed)) { st.synced = true; st.seed = syncSeed; st.mode = "sync"; }
+    Hud::Draw(st);
 }
 
 void __cdecl HookedRender2d() {
     g_origRender2d();
-    DrawMeter();
+    DrawHud();
+    Menu::Draw();
 }
 
 // Like GetPrivateProfileInt, but also reads hex (0x79).
@@ -352,8 +318,8 @@ void Init() {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(g_self, path, MAX_PATH);
     if (wchar_t* dot = wcsrchr(path, L'.')) *dot = 0;
-    wchar_t ini[MAX_PATH];
-    swprintf_s(ini, L"%s.ini", path);
+    wchar_t* ini = g_ini;
+    swprintf_s(g_ini, L"%s.ini", path);
     swprintf_s(g_logPath, L"%s.log", path);
     g_log = IniInt(L"General", L"Log", 1, ini) != 0;
     if (g_log) { FILE* f = nullptr; if (_wfopen_s(&f, g_logPath, L"w") == 0 && f) fclose(f); }
@@ -371,12 +337,17 @@ void Init() {
     g_keyPause = int(IniInt(L"General", L"KeyPause", VK_F11, ini));
     g_keyForce = int(IniInt(L"General", L"KeyForce", VK_F12, ini));
     g_keyBlame = int(IniInt(L"General", L"KeyBlame", VK_F8, ini));
+    g_keyMenu = int(IniInt(L"General", L"KeyMenu", VK_F6, ini));
     QueryPerformanceFrequency(&g_freq);
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
     g_rng.Seed(g_seed ? g_seed : uint32_t(t.QuadPart) ^ GetTickCount());
 
     Chaos::Init(path, ini, g_rng.Next());
+    Modes::Init(ini);
+    Survival::Init(path);
+    Menu::Init({&g_speedMinutes, &g_entropy, &g_showMeter, &g_showNames, g_ini, g_keyMenu,
+                [] { StopAll(); Log("repair (menu)"); }, [] { Chaos::Blame(); }});
 
     const bool ok1 = HookCall(SITE_GameProcess, reinterpret_cast<void*>(&HookedGameProcess), reinterpret_cast<void**>(&g_origGameProcess), EXPECT_GameProcess);
     const bool ok2 = HookCall(SITE_Render2d, reinterpret_cast<void*>(&HookedRender2d), reinterpret_cast<void**>(&g_origRender2d), EXPECT_Render2d);
