@@ -35,11 +35,6 @@ void Message(const char* fmt, const char* arg) {
     g_msgAt = GetTickCount();
 }
 
-void IniWrite(const wchar_t* sec, const wchar_t* key, int v) {
-    wchar_t buf[16];
-    swprintf_s(buf, L"%d", v);
-    WritePrivateProfileStringW(sec, key, buf, g_h.ini);
-}
 
 int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -240,13 +235,13 @@ void Act(int i, int dir, int n) {
         }
         case 1:
             *g_h.speedMinutes = float(Clamp(int(*g_h.speedMinutes) + 5 * d, 0, 600));
-            IniWrite(L"General", L"Speed", int(*g_h.speedMinutes));
+            IniWrite(L"General", L"Speed", int(*g_h.speedMinutes), g_h.ini);
             break;
         case 2: c.maxZones = Clamp(c.maxZones + d, 1, Chaos::MaxZonesLimit()); break;
         case 3: c.writesPerSecond = Clamp(c.writesPerSecond + d, 1, 50); break;
         case 4: c.raw = !c.raw; break;
-        case 5: *g_h.showMeter = !*g_h.showMeter; IniWrite(L"General", L"ShowMeter", *g_h.showMeter); break;
-        case 6: *g_h.showNames = !*g_h.showNames; IniWrite(L"General", L"ShowNames", *g_h.showNames); break;
+        case 5: *g_h.showMeter = !*g_h.showMeter; IniWrite(L"General", L"ShowMeter", *g_h.showMeter, g_h.ini); break;
+        case 6: *g_h.showNames = !*g_h.showNames; IniWrite(L"General", L"ShowNames", *g_h.showNames, g_h.ini); break;
         }
         if (i >= 2 && i <= 4) Chaos::SetGeneral(c);
         break;

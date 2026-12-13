@@ -31,12 +31,10 @@ void RiseWithTime(float dt, float& entropy, float speedMinutes) {
     if (entropy > 100.0f) entropy = 100.0f;
 }
 
-uintptr_t Player() { return Mem<uintptr_t>(Addr::PlayerPed); }
-uintptr_t PlayerVehicle(uintptr_t ped) { return (Mem<uint32_t>(ped + 0x46C) & 0x100) ? Mem<uintptr_t>(ped + 0x58C) : 0; }
 bool PlayerPos(uintptr_t e, float& x, float& y) {
-    const uintptr_t m = Mem<uintptr_t>(e + 0x14);   // CMatrix: position at +0x30, else CPlacement at +0x04
-    x = m ? Mem<float>(m + 0x30) : Mem<float>(e + 0x04);
-    y = m ? Mem<float>(m + 0x34) : Mem<float>(e + 0x08);
+    const float* p = PosOf(e);
+    x = p[0];
+    y = p[1];
     return std::isfinite(x) && std::isfinite(y);
 }
 
@@ -78,10 +76,10 @@ void EventsTick(float dt, float& entropy) {
     if (entropy < 0.0f) entropy = 0.0f;
     g_lastEventAge += dt;
     for (float& c : g_ev.cool) if (c > 0.0f) c -= dt;
-    const uintptr_t ped = Player();
+    const uintptr_t ped = PlayerPed();
     if (!ped) return;
     if (ped != g_ev.ped) { g_ev = EvState{}; g_ev.ped = ped; }
-    const uintptr_t veh = PlayerVehicle(ped);
+    const uintptr_t veh = VehicleOf(ped);
 
     // a crash: the car loses health fast
     if (veh) {
@@ -141,7 +139,7 @@ float g_area[Grid][Grid];
 float g_spreadIn = 1.0f, g_lastSet = -1.0f;
 
 void ContaminationTick(float dt, float& entropy, float speedMinutes) {
-    const uintptr_t ped = Player();
+    const uintptr_t ped = PlayerPed();
     float x, y;
     if (!ped || !PlayerPos(ped, x, y)) return;
     int cx = int((x + 3000.0f) / Cell), cy = int((y + 3000.0f) / Cell);
@@ -235,9 +233,7 @@ void Set(int m) {
     g_pickCount = 0;
     g_rouletteIn = g_rouletteMinutes * 60.0f;
     g_lastSet = -1.0f;
-    wchar_t buf[8];
-    swprintf_s(buf, L"%d", m);
-    WritePrivateProfileStringW(L"General", L"Mode", buf, g_ini);
+    IniWrite(L"General", L"Mode", m, g_ini);
     Log("mode %s (menu)", ModeName[m]);
 }
 

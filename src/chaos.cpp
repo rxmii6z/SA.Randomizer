@@ -68,7 +68,7 @@ ZoneEnd g_ends[EndRing];
 uint32_t g_endCount = 0;
 
 FILE* g_journal = nullptr;
-wchar_t g_journalPath[MAX_PATH], g_blackPath[MAX_PATH], g_susPath[MAX_PATH];
+wchar_t g_journalPath[MAX_PATH], g_susPath[MAX_PATH];
 wchar_t g_iniPath[MAX_PATH];
 volatile bool g_crashed = false;
 volatile int g_writesSinceCrash = 0;   // a fault the game survives can come again: noted once per new writes
@@ -135,12 +135,12 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
                 r.NumberParameters >= 2 ? (r.ExceptionInformation[0] ? "writing" : "reading") : "address",
                 unsigned(r.NumberParameters >= 2 ? r.ExceptionInformation[1] : 0), unsigned(c->Eax), unsigned(c->Ebx),
                 unsigned(c->Ecx), unsigned(c->Edx), unsigned(c->Esi), unsigned(c->Edi), unsigned(c->Ebp), unsigned(c->Esp));
-            char line[400]; int len = snprintf(line, sizeof line, "  stack:"), shown = 0;
+            char line[1400], nm[160]; int len = snprintf(line, sizeof line, "  stack:"), shown = 0;
             const uint32_t* sp = reinterpret_cast<const uint32_t*>(uintptr_t(c->Esp));
-            for (int k = 0; k < 256 && shown < 10 && len < 330; ++k) {
+            for (int k = 0; k < 512 && shown < 12 && len < 1200; ++k) {   // the same as a freeze: with the module
                 uint32_t v = 0;
                 if (!ReadProcessMemory(GetCurrentProcess(), sp + k, &v, 4, nullptr)) break;
-                if (v >= 0x401000 && v < 0x857000) { len += snprintf(line + len, sizeof line - len, " %08X", unsigned(v)); ++shown; }
+                if (IsCode(v)) { AddrName(v, nm, sizeof nm); len += snprintf(line + len, sizeof line - len, " %s;", nm); ++shown; }
             }
             Log("%s", line);
         }
@@ -249,18 +249,6 @@ void LoadSuspects() {
             sp.safe = uint16_t(safe);
         }
         fclose(f);
-    } else if (_wfopen_s(&f, g_blackPath, L"r") == 0 && f) {
-        // v1 list: everything banned for good, innocents included. Each entry becomes a suspect with one point.
-        int n = 0;
-        while (fgets(line, sizeof line, f)) {
-            const unsigned long k = strtoul(line, nullptr, 16);
-            if (k && !g_sus.count(uint32_t(k))) { g_sus[uint32_t(k)] = {1, 0}; ++n; }
-        }
-        fclose(f);
-        wchar_t old[MAX_PATH];
-        swprintf_s(old, L"%s.v1", g_blackPath);
-        _wrename(g_blackPath, old);
-        Log("blacklist v1 converted: %d addresses are now suspects with 1 point (old file kept as .v1)", n);
     }
     // banned out of the box (both test PCs): a new player does not have to crash on them first
     struct Default { uint32_t key; uint16_t points; };
@@ -314,9 +302,9 @@ void BlameLastRun() {
         }
     }
     fclose(f);
-    if (clean) for (uint32_t k : window) { if (paroled.erase(k)) { ParoleSurvived(k); ++freed; } else Survived(k); }
+    if (clean) { for (uint32_t k : window) { if (paroled.erase(k)) { ParoleSurvived(k); ++freed; } else Survived(k); } }
+    else if (!window.empty()) { ++crashes; blame(); }   // no CLEAN at the end: a crash or a kill ended the game
     if (freed) Log("parole: %d banned writes were tried again and survived: a point back each", freed);
-    else if (!window.empty()) { ++crashes; blame(); }   // the crash that ended the game
     SaveSuspects();
     int banned = 0, suspects = 0;
     for (const auto& [k, s] : g_sus) if (s.points) ++(s.points >= g_banPoints ? banned : suspects);
@@ -740,14 +728,6 @@ void SyncTick() {
     }
 }
 
-int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) {
-    wchar_t buf[64];
-    GetPrivateProfileStringW(sec, key, L"", buf, 64, ini);
-    if (!buf[0]) return def;
-    wchar_t* end = nullptr;
-    const long v = wcstol(buf, &end, 0);
-    return end == buf ? def : int(v);
-}
 }  // namespace
 
 void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
@@ -786,7 +766,6 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
     if (g_syncPeriod < 60.0f) g_syncPeriod = 60.0f;
     Objects::Init(IniInt(L"General", L"Playable", 1, ini) != 0);
     swprintf_s(g_journalPath, L"%s.journal.log", basePath);
-    swprintf_s(g_blackPath, L"%s.blacklist.txt", basePath);
     swprintf_s(g_susPath, L"%s.suspects.txt", basePath);
     LoadSuspects();
     BlameLastRun();
@@ -931,11 +910,6 @@ void GetZone(int k, ZoneCfg& c) {
     c.persist = g_persist[k];
 }
 
-void IniWrite(const wchar_t* sec, const wchar_t* key, int v) {
-    wchar_t buf[16];
-    swprintf_s(buf, L"%d", v);
-    WritePrivateProfileStringW(sec, key, buf, g_iniPath);
-}
 
 void SetZone(int k, const ZoneCfg& c) {
     g_zoneOn[k] = c.on;
@@ -945,11 +919,11 @@ void SetZone(int k, const ZoneCfg& c) {
     g_persist[k] = c.persist;
     wchar_t sec[32];
     swprintf_s(sec, L"%hs", ZoneSection[k]);
-    IniWrite(sec, L"Enabled", c.on);
-    IniWrite(sec, L"Weight", c.weight);
-    IniWrite(sec, L"Duration", c.duration);
-    IniWrite(sec, L"Rate", c.rate);
-    IniWrite(sec, L"Persist", c.persist);
+    IniWrite(sec, L"Enabled", c.on, g_iniPath);
+    IniWrite(sec, L"Weight", c.weight, g_iniPath);
+    IniWrite(sec, L"Duration", c.duration, g_iniPath);
+    IniWrite(sec, L"Rate", c.rate, g_iniPath);
+    IniWrite(sec, L"Persist", c.persist, g_iniPath);
 }
 
 void GetGeneral(GeneralCfg& c) {
@@ -962,9 +936,9 @@ void SetGeneral(const GeneralCfg& c) {
     g_rateMax = float(c.writesPerSecond);
     g_maxZones = c.maxZones < 1 ? 1 : c.maxZones > MaxActive ? MaxActive : c.maxZones;
     g_chaos = c.raw;
-    IniWrite(L"General", L"WritesPerSecond", c.writesPerSecond);
-    IniWrite(L"General", L"MaxZones", g_maxZones);
-    IniWrite(L"General", L"Chaos", c.raw);
+    IniWrite(L"General", L"WritesPerSecond", c.writesPerSecond, g_iniPath);
+    IniWrite(L"General", L"MaxZones", g_maxZones, g_iniPath);
+    IniWrite(L"General", L"Chaos", c.raw, g_iniPath);
 }
 
 int MaxZonesLimit() { return MaxActive; }

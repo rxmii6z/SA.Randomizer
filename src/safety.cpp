@@ -30,13 +30,7 @@ void SafetyNet() {
     ForEachIn(PedPool, PedStride, [](uintptr_t p) { Fix(p, 2.0f); });
 }
 
-// CPlaceable: the position is in the matrix (+0x14, translation at +0x30) when there is one, else in the
-// placement (+0x04).
 namespace {
-float* PosOf(uintptr_t e) {
-    const uintptr_t m = Mem<uintptr_t>(e + 0x14);
-    return m ? &Mem<float>(m + 0x30) : &Mem<float>(e + 0x04);
-}
 bool InWorld(const float* p) {   // the map is +-3000 m; a few hundred metres more for the sea and the sky
     return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]) && std::fabs(p[0]) < 3600.0f &&
            std::fabs(p[1]) < 3600.0f && p[2] > -150.0f && p[2] < 2500.0f;
@@ -88,10 +82,7 @@ bool RepairPlayer() {
     const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
     if (!ped) return false;
     bool fixed = RepairEntity(ped, true);
-    if (Mem<uint32_t>(ped + 0x46C) & 0x100) {
-        const uintptr_t veh = Mem<uintptr_t>(ped + 0x58C);
-        if (veh) fixed |= RepairEntity(veh, false);
-    }
+    if (const uintptr_t veh = VehicleOf(ped)) fixed |= RepairEntity(veh, false);
     return fixed;
 }
 
@@ -169,7 +160,7 @@ bool Rescue(uintptr_t e, float* p) {
 bool PlayerGuard() {
     const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
     if (!ped) return false;
-    const uintptr_t veh = (Mem<uint32_t>(ped + 0x46C) & 0x100) ? Mem<uintptr_t>(ped + 0x58C) : 0;
+    const uintptr_t veh = VehicleOf(ped);
     const uintptr_t e = veh ? veh : ped;
     if (e != g_guarded) { g_guarded = e; g_hasGood = false; }   // got in or out: the new entity's place
     float* p = PosOf(e);

@@ -15,7 +15,6 @@ void ReleaseAddr(int owner, uintptr_t addr);   // one address of an owner (resto
 int  Count();              // addresses currently changed
 // The value from before any glitch (the current value if the address was never changed).
 bool Original(uintptr_t addr, void* out, int size);
-template <class T> T Orig(uintptr_t addr) { T v; if (!Original(addr, &v, int(sizeof(T)))) v = *reinterpret_cast<T*>(addr); return v; }
 // Around a save: put the originals back without forgetting the changes, then re-apply them.
 void Suspend();
 void Resume();

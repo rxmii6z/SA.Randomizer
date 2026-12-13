@@ -138,11 +138,6 @@ uintptr_t HandlingBase() {   // CVehicle::SetModelIndex "lea eax, [eax + table]"
     return (p[0] == 0x8D && p[1] == 0x80) ? *reinterpret_cast<const uint32_t*>(p + 2) : 0xC2B9DC;
 }
 
-uintptr_t PlayerPed() { return Mem<uintptr_t>(Addr::PlayerPed); }
-uintptr_t PlayerVehicle() {   // FindPlayerVehicle: +0x58C when the "in a vehicle" flag (0x100 of +0x46C) is set
-    const uintptr_t p = PlayerPed();
-    return (p && (Mem<uint32_t>(p + 0x46C) & 0x100)) ? Mem<uintptr_t>(p + 0x58C) : 0;
-}
 
 // A random live object of a pool.
 bool PoolPick(uintptr_t poolAddr, uintptr_t stride, Rng& rng, uintptr_t& obj, uint16_t& slot, uint32_t& gen) {
@@ -213,17 +208,13 @@ constexpr float NearRadius = 70.0f;
 std::vector<uint16_t> g_near;
 DWORD g_nearAt = 0;
 
-const float* EntityPos(uintptr_t e) {
-    const uintptr_t m = Mem<uintptr_t>(e + 0x14);
-    return m ? &Mem<float>(m + 0x30) : &Mem<float>(e + 0x04);
-}
 
 void ListNear() {
     g_nearAt = GetTickCount();
     g_near.clear();
     const uintptr_t ped = Mem<uintptr_t>(Addr::PlayerPed);
     if (!ped) return;
-    const float* p = EntityPos(ped);
+    const float* p = PosOf(ped);
     const float px = p[0], py = p[1], r2 = NearRadius * NearRadius;
     std::unordered_set<uint16_t> seen;
     auto scan = [&](uintptr_t poolAddr, uintptr_t stride) {
@@ -236,7 +227,7 @@ void ListNear() {
         for (int i = 0; i < size; ++i) {
             if (flags[i] & 0x80) continue;
             const uintptr_t e = base + uintptr_t(i) * stride;
-            const float* q = EntityPos(e);
+            const float* q = PosOf(e);
             const float dx = q[0] - px, dy = q[1] - py;
             if (dx * dx + dy * dy > r2) continue;
             const int id = Mem<int16_t>(e + 0x22);

@@ -29,5 +29,4 @@ struct View {
     char  end[12];
 };
 bool GetView(View& v);
-void DismissEnd();
 }

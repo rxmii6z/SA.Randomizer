@@ -281,6 +281,5 @@ bool GetView(View& v) {
     return true;
 }
 
-void DismissEnd() { g_over = false; }
 
 }  // namespace Survival

@@ -24,6 +24,9 @@ From the first test evening on two PCs (both suspects files compared).
   free again. A guilty one crashes once more and is banned for good
 
 ### Changed
+- code cleanup: unused addresses and functions removed, the v1 blacklist conversion removed, the ini and player
+  helpers shared in common.h, crash stacks name their module like freeze stacks, player and camera repairs
+  have their own log caps
 - the Lod and Weather zones no longer keep their changes by default (Persist=0): kept LOD changes left the map
   broken for good, kept weather changes stayed for the whole session. S2 does the same
 - CWeather::Earthquake is never written: the camera shook as in an explosion, and the game never set it back
@@ -31,6 +34,9 @@ From the first test evening on two PCs (both suspects files compared).
   comparable and are left out of the top 5 (they stay in the file). The daily challenge seed changed too
 
 ### Fixed
+- a game closed normally still gave a point to its last 16 writes (and counted as a crash) when no banned value
+  was on parole: innocent values crept towards the ban each time. And a run killed without a CRASH line was
+  not blamed when a parole had succeeded
 - crash with a jump into text (0x49646550) after a long Deform zone: a model streamed out and in again could get
   its old geometry address back with its vertices elsewhere, and the kept vertex changes were written into
   memory that now held something else. A deformed vertex is tied to its vertex array now, and stale ones are

@@ -4,7 +4,8 @@
 // by weight from the ini and corrupted for a while (chaos.cpp). Every change goes through the undo journal: F10
 // puts everything back, F11 pauses, F12 starts a zone now. Nothing runs in cutscenes, menus or loading, and the
 // save never sees a change. An "entropy" level (0..100) rises with play time and drives how many zones run at
-// once, how hard and how long. Addresses written just before a crash or a freeze are blacklisted for good.
+// once, how hard and how long. Values written just before a crash or a freeze get a point, and are banned once
+// they have enough (a banned value is sometimes tried again: it gets a point back if it survives).
 #include "common.h"
 #include "undo.h"
 #include "chaos.h"
@@ -17,6 +18,21 @@
 #include <cstdarg>
 #include <cmath>
 #include <cstring>
+
+void AddrName(uintptr_t a, char* out, size_t n) {
+    HMODULE m = nullptr;
+    char path[MAX_PATH] = "?";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(a), &m) && m) {
+        GetModuleFileNameA(m, path, MAX_PATH);
+        const char* s = strrchr(path, 0x5C);
+        snprintf(out, n, "%08X %s+%X", unsigned(a), s ? s + 1 : path, unsigned(a - reinterpret_cast<uintptr_t>(m)));
+    } else snprintf(out, n, "%08X ?", unsigned(a));
+}
+bool IsCode(uintptr_t a) {
+    MEMORY_BASIC_INFORMATION mi;
+    if (a < 0x10000 || !VirtualQuery(reinterpret_cast<void*>(a), &mi, sizeof mi) || mi.State != MEM_COMMIT) return false;
+    return (mi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
+}
 
 namespace {
 
@@ -71,20 +87,6 @@ bool FocusOk() {   // keys only while the game window is in front
 volatile LONG g_tickCount = 0;
 volatile bool g_tickPlaying = false;
 HANDLE g_mainThread = nullptr;
-void AddrName(uintptr_t a, char* out, size_t n) {
-    HMODULE m = nullptr;
-    char path[MAX_PATH] = "?";
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(a), &m) && m) {
-        GetModuleFileNameA(m, path, MAX_PATH);
-        const char* s = strrchr(path, 0x5C);
-        snprintf(out, n, "%08X %s+%X", unsigned(a), s ? s + 1 : path, unsigned(a - reinterpret_cast<uintptr_t>(m)));
-    } else snprintf(out, n, "%08X ?", unsigned(a));
-}
-bool IsCode(uintptr_t a) {
-    MEMORY_BASIC_INFORMATION mi;
-    if (a < 0x10000 || !VirtualQuery(reinterpret_cast<void*>(a), &mi, sizeof mi) || mi.State != MEM_COMMIT) return false;
-    return (mi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
-}
 DWORD WINAPI Watchdog(LPVOID) {
     LONG last = -1; int still = 0; bool reported = false;
     for (;;) {
@@ -177,9 +179,9 @@ void EngineTick() {
     s_wasRun = Survival::Active();
     Chaos::Tick(dt, E01());
     if (Chaos::AnyActive()) SafetyNet();
-    static int s_repairs = 0;
-    if (RepairPlayer() && ++s_repairs <= 20) Log("player rotation or forces were not finite: rebuilt (%d)", s_repairs);
-    if (RepairCamera(false) && ++s_repairs <= 20) Log("camera matrix was not finite: restored (%d)", s_repairs);
+    static int s_playerFixes = 0, s_cameraFixes = 0;   // each its own cap: one that spams does not mute the other
+    if (RepairPlayer() && ++s_playerFixes <= 20) Log("player rotation or forces were not finite: rebuilt (%d)", s_playerFixes);
+    if (RepairCamera(false) && ++s_cameraFixes <= 20) Log("camera matrix was not finite: restored (%d)", s_cameraFixes);
     // Thrown out 3 times within 2 s: a value written before the first throw keeps doing it. The guard alone
     // would put the player back forever, so the writes before that first throw are blamed and undone.
     static int s_rescues = 0, s_burst = 0;
@@ -326,14 +328,6 @@ void __cdecl HookedRender2d() {
 }
 
 // Like GetPrivateProfileInt, but also reads hex (0x79).
-int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) {
-    wchar_t buf[64];
-    GetPrivateProfileStringW(sec, key, L"", buf, 64, ini);
-    if (!buf[0]) return def;
-    wchar_t* end = nullptr;
-    const long v = wcstol(buf, &end, 0);
-    return end == buf ? def : int(v);
-}
 
 void Init() {
     wchar_t path[MAX_PATH];

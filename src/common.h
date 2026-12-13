@@ -2,10 +2,16 @@
 #pragma once
 #include <windows.h>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cwchar>
 
 constexpr const char* Version = "0.1-test";
 
 void Log(const char* fmt, ...);
+// "00401234 gta_sa.exe+1234": an address with the module it is in (main.cpp), for the freeze and crash logs
+void AddrName(uintptr_t a, char* out, size_t n);
+bool IsCode(uintptr_t a);   // committed executable memory
 
 // Small fast generator (xorshift32). Each glitch gets its own, seeded from the main one, so the sequence of
 // glitches picked from a given seed does not depend on what the glitches themselves draw.
@@ -23,6 +29,21 @@ struct Rng {
 
 template <class T> inline T& Mem(uintptr_t a) { return *reinterpret_cast<T*>(a); }
 
+// ini: an integer (decimal or 0x hex), the default when the key is missing or not a number
+inline int IniInt(const wchar_t* sec, const wchar_t* key, int def, const wchar_t* ini) {
+    wchar_t buf[64];
+    GetPrivateProfileStringW(sec, key, L"", buf, 64, ini);
+    if (!buf[0]) return def;
+    wchar_t* end = nullptr;
+    const long v = wcstol(buf, &end, 0);
+    return end == buf ? def : int(v);
+}
+inline void IniWrite(const wchar_t* sec, const wchar_t* key, int v, const wchar_t* ini) {
+    wchar_t buf[16];
+    swprintf_s(buf, L"%d", v);
+    WritePrivateProfileStringW(sec, key, buf, ini);
+}
+
 namespace Addr {
 constexpr uintptr_t GameState    = 0xC8D4C0;   // int, 9 = playing
 constexpr uintptr_t MenuActive   = 0xBA67A4;   // byte, frontend menu up
@@ -30,15 +51,20 @@ constexpr uintptr_t CutsceneRun  = 0xB5F851;   // bool CCutsceneMgr::ms_running
 constexpr uintptr_t PlayerPed    = 0xB7CD98;   // CWorld::Players[0].m_pPed
 constexpr uintptr_t ScreenW      = 0xC17044;   // RsGlobal.maximumWidth
 constexpr uintptr_t ScreenH      = 0xC17048;   // RsGlobal.maximumHeight
-constexpr uintptr_t Gravity      = 0x863984;   // float, 0.008 (in .rdata: read-only, Undo unprotects)
 constexpr uintptr_t PlayerWanted = 0xB7CD9C;   // CWanted* CWorld::Players[0].m_PlayerData.m_pWanted
-constexpr uintptr_t TimeScale    = 0xB7CB64;   // float CTimer::ms_fTimeScale
-constexpr uintptr_t MsPerMinute  = 0xB7015C;   // uint32 CClock::ms_nMillisecondsPerGameMinute (1000)
-constexpr uintptr_t WeatherOld   = 0xC81320;   // int16 CWeather::OldWeatherType
-constexpr uintptr_t WeatherNew   = 0xC8131C;   // int16 CWeather::NewWeatherType
-constexpr uintptr_t WeatherForce = 0xC81318;   // int16 CWeather::ForcedWeatherType (-1 = none)
-constexpr uintptr_t CarDensity   = 0x8A5B20;   // float CCarCtrl::CarDensityMultiplier
-constexpr uintptr_t PedDensity   = 0x8D2530;   // float CPopulation::PedDensityMultiplier
-constexpr uintptr_t SetWanted    = 0x562470;   // void __thiscall CWanted::SetWantedLevel(int)
 constexpr int WantedLevelOfs     = 0x2C;       // int CWanted::m_nWantedLevel
+}
+
+// ---- the player and entities -------------------------------------------------------------------------------
+inline uintptr_t PlayerPed() { return Mem<uintptr_t>(Addr::PlayerPed); }
+// FindPlayerVehicle: the ped's vehicle (+0x58C) only while the "in a vehicle" flag (0x100 of +0x46C) is set
+inline uintptr_t VehicleOf(uintptr_t ped) {
+    return (ped && (Mem<uint32_t>(ped + 0x46C) & 0x100)) ? Mem<uintptr_t>(ped + 0x58C) : 0;
+}
+inline uintptr_t PlayerVehicle() { return VehicleOf(PlayerPed()); }
+// CPlaceable: the position is in the matrix (+0x14, translation at +0x30) when there is one, else in the
+// placement (+0x04)
+inline float* PosOf(uintptr_t e) {
+    const uintptr_t m = Mem<uintptr_t>(e + 0x14);
+    return m ? &Mem<float>(m + 0x30) : &Mem<float>(e + 0x04);
 }
