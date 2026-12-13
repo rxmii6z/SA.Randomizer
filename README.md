@@ -68,7 +68,8 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 - how many zones run at once, how hard and how long
 - HUD: an entropy bar under the radar, and a card for each running zone (time left, then "repaired" or "kept");
   the number of values changed and the blacklist size are in the menu (Tools)
-- `Seed`: the same number gives the same sequence of zones and values
+- `Seed`: the same number gives the same sequence of zones and values. With 0 a random one is drawn and
+  written in `SA.Randomizer.log` (`seed 123456 (random...)`): put it here to replay a game that crashed
 
 **Safety**
 - every change is journaled: **F10** puts everything back, a zone that ends is repaired (unless `Persist=1`,
@@ -89,11 +90,6 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 - **F8** when something is broken without crashing (black screen, unplayable camera): the last writes get a point
   and everything is put back
 - a freeze watchdog notices when the game loop stops for 3 seconds
-
-**Coop** (`Sync=1`, for SA:COOP or any two-player setup)
-- both players get the same zones at the same moment with no network traffic: everything is decided by the
-  Windows clock and a shared seed
-- objects that only exist on one side (peds, cars, the map around each player) still differ
 
 Every option is explained in [SA.Randomizer.ini](SA.Randomizer.ini). Changes per version:
 [CHANGELOG.md](CHANGELOG.md).
@@ -131,12 +127,6 @@ To remove it, delete `SA.Randomizer.asi`. Your saves are untouched.
 | `SA.Randomizer.suspects.txt` | the blacklist: suspects and banned values. Delete it to start over |
 | `SA.Randomizer.scores.txt` | your Survival top 10 |
 | `SA.Randomizer.run.txt` | the Survival run in progress (scored at the next start if the game dies) |
-
-## Coop with SA:COOP
-
-Set `Sync=1` on both PCs, with the same `Seed`, the same `Speed` and the same zone sections. Both clocks must be
-right (Windows syncs them on its own). Entropy then follows the clock instead of your play time: 0 to 100 % in
-`Speed` minutes, then it starts again. F12 stays local.
 
 ## Building
 

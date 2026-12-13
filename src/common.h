@@ -9,6 +9,14 @@
 constexpr const char* Version = "0.1-test";
 
 void Log(const char* fmt, ...);
+extern uint32_t g_runSeed;
+// How long this game has held: seconds of play (not in menus, cutscenes or pause) and of those at 100 % entropy
+extern float g_playSeconds, g_fullSeconds;
+// "7 min 32 s of play, 2 min 10 s at 100 %"
+inline void HeldText(char* out, size_t n, float play, float full) {
+    const int p = int(play), f = int(full);
+    snprintf(out, n, "%d min %02d s of play, %d min %02d s at 100 %%", p / 60, p % 60, f / 60, f % 60);
+}   // the seed of this game (main.cpp): logged, and in the journal, to replay a crash
 // "00401234 gta_sa.exe+1234": an address with the module it is in (main.cpp), for the freeze and crash logs
 void AddrName(uintptr_t a, char* out, size_t n);
 bool IsCode(uintptr_t a);   // committed executable memory

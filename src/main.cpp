@@ -34,6 +34,9 @@ bool IsCode(uintptr_t a) {
     return (mi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
 }
 
+uint32_t g_runSeed = 0;
+float g_playSeconds = 0.0f, g_fullSeconds = 0.0f;
+
 namespace {
 
 HMODULE g_self;
@@ -127,6 +130,20 @@ DWORD WINAPI Watchdog(LPVOID) {
     }
 }
 
+// Counts a repair: true on the 3rd within 2 s of the first; mark = the writes made before that first one
+struct Burst {
+    int n = 0;
+    float window = 0.0f;
+    uint32_t mark = 0;
+    void Age(float dt) { if (window > 0.0f) window -= dt; else n = 0; }
+    bool Hit() {
+        if (n == 0) { mark = Chaos::Written(); window = 2.0f; }
+        if (++n < 3) return false;
+        n = 0; window = 0.0f;
+        return true;
+    }
+};
+
 void EngineTick() {
     InterlockedIncrement(&g_tickCount);
     if (!g_mainThread) {
@@ -170,31 +187,37 @@ void EngineTick() {
     g_tickPlaying = !g_paused && Playing();
     if (g_paused || !Playing()) return;
 
-    float synced;
     static bool s_wasRun = false;
     if (Survival::Active()) Survival::Tick(dt, g_entropy);   // fixed rules: its own clock and score
-    else if (Chaos::Synced(synced)) g_entropy = synced * 100.0f;   // Sync=1: the clock decides, the same for both players
     else Modes::Tick(dt, g_entropy, g_speedMinutes);
     if (s_wasRun && !Survival::Active()) g_entropy = g_startEntropy;   // the run is over: back to the player's mode
     s_wasRun = Survival::Active();
     Chaos::Tick(dt, E01());
+    g_playSeconds += dt;
+    if (g_entropy >= 99.5f) g_fullSeconds += dt;
+    static float s_heldNote = 0.0f;   // in the journal every 10 s: a game killed from outside still says how long
+    if ((s_heldNote += dt) >= 10.0f) { s_heldNote = 0.0f; Chaos::NoteHeld(); }
     if (Chaos::AnyActive()) SafetyNet();
-    static int s_playerFixes = 0, s_cameraFixes = 0;   // each its own cap: one that spams does not mute the other
-    if (RepairPlayer() && ++s_playerFixes <= 20) Log("player rotation or forces were not finite: rebuilt (%d)", s_playerFixes);
-    if (RepairCamera(false) && ++s_cameraFixes <= 20) Log("camera matrix was not finite: restored (%d)", s_cameraFixes);
-    // Thrown out 3 times within 2 s: a value written before the first throw keeps doing it. The guard alone
-    // would put the player back forever, so the writes before that first throw are blamed and undone.
-    static int s_rescues = 0, s_burst = 0;
-    static float s_window = 0.0f;
-    static uint32_t s_mark = 0;
-    if (s_window > 0.0f) s_window -= dt; else s_burst = 0;
+    // A repair needed 3 times within 2 s: a value written before the first time keeps breaking it, and the
+    // repair alone would go on forever (2026-12-13: camera NaN every frame, then the ambience audio read the
+    // NaN camera and crashed). The writes before that first time are blamed and undone.
+    static Burst s_playerBurst, s_cameraBurst, s_throwBurst;
+    static int s_playerFixes = 0, s_cameraFixes = 0, s_rescues = 0;   // each its own log cap
+    s_playerBurst.Age(dt); s_cameraBurst.Age(dt); s_throwBurst.Age(dt);
+    if (RepairPlayer()) {
+        if (++s_playerFixes <= 20) Log("player rotation or forces were not finite: rebuilt (%d)", s_playerFixes);
+        if (s_playerBurst.Hit() && Chaos::AnyActive()) Chaos::BlameBefore(s_playerBurst.mark, "player not finite");
+    }
+    if (RepairCamera(false)) {
+        if (++s_cameraFixes <= 20) Log("camera matrix was not finite: restored (%d)", s_cameraFixes);
+        if (s_cameraBurst.Hit() && Chaos::AnyActive()) Chaos::BlameBefore(s_cameraBurst.mark, "camera not finite");
+    }
     if (PlayerGuard()) {
         if (++s_rescues <= 20) Log("player thrown out of the map: put back (%d)", s_rescues);
-        if (s_burst == 0) { s_mark = Chaos::Written(); s_window = 2.0f; }
-        if (++s_burst >= 3) {
-            if (Chaos::AnyActive()) Chaos::BlameBefore(s_mark);
+        if (s_throwBurst.Hit()) {
+            if (Chaos::AnyActive()) Chaos::BlameBefore(s_throwBurst.mark, "player thrown out");
             else { RepairCamera(true); Log("player thrown out again and again with nothing left to undo: camera restored"); }
-            s_burst = 0; s_window = 0.0f; s_rescues = 0;
+            s_rescues = 0;
         }
     }
 }
@@ -307,6 +330,324 @@ bool PatchWeaveLoop() {
     FlushInstructionCache(GetCurrentProcess(), p, 5);
     return true;
 }
+// CPathFind::DoPathSearch (0x4515D0, thiscall, 19 dword args, ret 0x4C) takes two road node hints, an origin
+// address by value and a target address by pointer. An address is valid for the game when its area is not 0xFFFF
+// and the area's node array is loaded, and it reads that array (ThePaths+0x804, 72 areas) with the area number
+// as it is: a garbage area reads past it and crashes (0x451719). The entry goes through a check first: a hint
+// with an area that does not exist, or a node past the area's count, is dropped. The function then takes the node
+// closest to the position, as it does for any missing hint. Whatever wrote the bad address, no crash here.
+constexpr uintptr_t ADDR_PathSearch = 0x4515D0, ADDR_PathSearchNext = 0x4515D5;
+constexpr uintptr_t ThePaths = 0x96F050;
+constexpr uint32_t PathAreas = 72;
+int g_pathFixes = 0;
+bool NodeOk(uint32_t addr) {
+    const uint32_t area = addr & 0xFFFF, node = addr >> 16;
+    if (area == 0xFFFF) return true;   // "no hint": the game handles it
+    return area < PathAreas && Mem<uintptr_t>(ThePaths + 0x804 + 4 * area) &&
+           node < Mem<uint32_t>(ThePaths + 0xFA4 + 4 * area);
+}
+void __cdecl FixPathHints(uint32_t* a) {   // a[0] = the first argument
+    bool fixed = false;
+    if (!NodeOk(a[4])) { a[4] = 0xFFFFFFFFu; fixed = true; }                       // origin hint, by value
+    if (a[13] && !NodeOk(Mem<uint32_t>(a[13]))) { a[13] = 0; fixed = true; }        // target hint, by pointer
+    if (fixed && ++g_pathFixes <= 20) Log("path search: a road node address out of the map dropped (%d)", g_pathFixes);
+}
+__declspec(naked) void PathSearchStub() {
+    __asm {
+        push ecx                        // this (ThePaths)
+        lea eax, [esp + 8]              // the arguments, past the return address and ecx
+        push eax
+        call FixPathHints
+        add esp, 4
+        pop ecx
+        push ecx                        // the two instructions the jump replaced
+        mov eax, dword ptr [esp + 0x3C]
+        push ADDR_PathSearchNext
+        ret
+    }
+}
+bool PatchPathSearch() {
+    auto* p = reinterpret_cast<uint8_t*>(ADDR_PathSearch);
+    static const uint8_t expect[5] = {0x51, 0x8B, 0x44, 0x24, 0x3C};
+    if (memcmp(p, expect, 5) != 0) return false;   // another mod is there: leave it
+    DWORD old;
+    if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+    p[0] = 0xE9;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&PathSearchStub) - (ADDR_PathSearch + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    return true;
+}
+
+// CStreaming::DeleteRwObjectsAfterDeath (0x409210) runs when the player dies or is arrested: it walks the
+// building, object and dummy lists of the far sectors and calls each entity's DeleteRwObject (vtable slot 8,
+// the call at 0x40937F). An entity freed but left in a list has its base class vtable back (CPlaceable,
+// 0x863C40), whose slot 8 is text: the game jumped to 0x49646550 ("PedI", 2026-12-13, twice). The call goes
+// through a check: an entity without a real DeleteRwObject is skipped and logged, the others go on as before.
+// The same walk is done for each list: 6 calls in all, in it and in the two functions before it
+// (DeleteRwObjectsBehindCamera...): mov eax/edx, [ecx]; call [eax/edx + 0x20]. 0x409301 crashed too.
+constexpr uintptr_t VT_Placeable = 0x863C40;
+constexpr uintptr_t SITES_SectorDelete[] = {0x40916D, 0x40919D, 0x4091DD, 0x409301, 0x40933D, 0x40937F};
+int g_ghosts = 0;
+bool __cdecl EntityOk(uintptr_t e) {
+    const uintptr_t vt = Mem<uintptr_t>(e);
+    if (vt == VT_Placeable) return false;   // the base class: what a destructor leaves
+    if (vt >= 0x858000 && vt < 0x8A4000) {   // the exe's .rdata, where the game's vtables are
+        const uintptr_t f = Mem<uintptr_t>(vt + 0x20);
+        if ((f >= 0x401000 && f < 0x857000) || (f >= 0xCB1000 && f < 0x12FB000)) return true;
+    }
+    // elsewhere (another mod's class?): readable, and the slot is code
+    MEMORY_BASIC_INFORMATION mi;
+    if (!VirtualQuery(reinterpret_cast<void*>(vt), &mi, sizeof mi) || mi.State != MEM_COMMIT) return false;
+    return IsCode(Mem<uintptr_t>(vt + 0x20));
+}
+// What a ghost was, to find what leaves them: its pool and slot (building, object or dummy), its model and type
+// (a destructor leaves both), and whether the slot is free. Once per ghost: the same one is met at every death.
+void __cdecl GhostSkipped(uintptr_t e) {
+    static uintptr_t s_seen[32];
+    static int s_n = 0;
+    for (int i = 0; i < s_n; ++i) if (s_seen[i] == e) return;
+    if (s_n < 32) s_seen[s_n++] = e;
+    if (++g_ghosts > 20) return;
+    struct P { uintptr_t at; uint32_t stride; const char* name; };
+    static const P pools[] = {{0xB74498, 0x38, "building"}, {0xB7449C, 0x19C, "object"}, {0xB744A0, 0x38, "dummy"}};
+    char where[64] = "in no pool";
+    for (const P& p : pools) {
+        const uintptr_t pool = Mem<uintptr_t>(p.at);
+        if (!pool) continue;
+        const uintptr_t base = Mem<uintptr_t>(pool), flags = Mem<uintptr_t>(pool + 4);
+        const int size = Mem<int>(pool + 8);
+        if (e < base || e >= base + uintptr_t(size) * p.stride) continue;
+        const int slot = int((e - base) / p.stride);
+        const uint8_t f = Mem<uint8_t>(flags + uintptr_t(slot));
+        snprintf(where, sizeof where, "%s slot %d (%s, +%u)", p.name, slot, (f & 0x80) ? "free" : "in use",
+                 unsigned((e - base) % p.stride));
+    }
+    Log("death cleanup: entity %08X skipped, vtable %08X is not a live class (freed but still in a sector list): "
+        "%s, model %d, type %d", unsigned(e), unsigned(Mem<uintptr_t>(e)), where, int(Mem<int16_t>(e + 0x22)),
+        int(Mem<uint8_t>(e + 0x36) & 7));
+}
+__declspec(naked) void SectorDeleteStub() {
+    __asm {
+        push ecx                        // the entity
+        push ecx
+        call EntityOk
+        add esp, 4
+        pop ecx
+        test al, al
+        jz skip
+        mov eax, dword ptr [ecx]        // the call the patch replaced: ent->DeleteRwObject(), returning to the loop
+        jmp dword ptr [eax + 0x20]
+    skip:
+        push ecx
+        call GhostSkipped
+        add esp, 4
+        ret
+    }
+}
+int PatchSectorDelete() {   // how many of the 6 calls go through the check
+    static const uint8_t viaEax[5] = {0x8B, 0x01, 0xFF, 0x50, 0x20};   // mov eax, [ecx]; call [eax+0x20]
+    static const uint8_t viaEdx[5] = {0x8B, 0x11, 0xFF, 0x52, 0x20};   // mov edx, [ecx]; call [edx+0x20]
+    int n = 0;
+    for (uintptr_t site : SITES_SectorDelete) {
+        auto* p = reinterpret_cast<uint8_t*>(site);
+        if (memcmp(p, viaEax, 5) != 0 && memcmp(p, viaEdx, 5) != 0) continue;   // another mod is there
+        DWORD old;
+        if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) continue;
+        p[0] = 0xE8;   // the stub does the same call (eax and edx are the callee's anyway)
+        *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&SectorDeleteStub) - (site + 5));
+        VirtualProtect(p, 5, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), p, 5);
+        ++n;
+    }
+    return n;
+}
+
+// CWorld::ProcessLineOfSight (0x56BA00) and GetIsLineOfSightClear (0x56A490), cdecl, (origin*, target*, ...),
+// walk the 50 m sectors from one end to the other. With an end far out of the world (a weapon range or a
+// position gone wild) or not a number, that walk never ends: the game froze in CWeapon::FireInstantHit ->
+// ProcessLineOfSight (2026-12-13). Their entry goes through a check first: such a line hits nothing and is
+// clear, and the walk is not done. Both start with sub esp, N (3 bytes) then cmp word ptr [0xB7CD78], 0xFFFF
+// (9 bytes); the stub does those two itself and jumps on to the jae after them.
+constexpr uintptr_t ADDR_Los = 0x56BA00, ADDR_LosNext = 0x56BA0C, ADDR_Clear = 0x56A490, ADDR_ClearNext = 0x56A49C;
+uintptr_t g_losNext = ADDR_LosNext, g_clearNext = ADDR_ClearNext;
+int g_losCuts = 0;
+bool __cdecl LineOk(const float* a, const float* b) {
+    for (int i = 0; i < 3; ++i)
+        if (!(std::fabs(a[i]) < 20000.0f) || !(std::fabs(b[i]) < 20000.0f)) {   // NaN fails too
+            if (++g_losCuts <= 20) Log("line of sight out of the world cut (%d): (%.0f %.0f %.0f) -> (%.0f %.0f %.0f)",
+                                       g_losCuts, a[0], a[1], a[2], b[0], b[1], b[2]);
+            return false;
+        }
+    return true;
+}
+__declspec(naked) void LosStub() {
+    __asm {
+        push dword ptr [esp + 8]        // target
+        push dword ptr [esp + 8]        // origin
+        call LineOk
+        add esp, 8
+        test al, al
+        jz bad
+        sub esp, 0x60                   // the two instructions the jump replaced
+        cmp word ptr ds:[0xB7CD78], 0xFFFF
+        jmp dword ptr [g_losNext]
+    bad:
+        xor eax, eax                    // no hit
+        ret
+    }
+}
+__declspec(naked) void ClearStub() {
+    __asm {
+        push dword ptr [esp + 8]
+        push dword ptr [esp + 8]
+        call LineOk
+        add esp, 8
+        test al, al
+        jz bad
+        sub esp, 0x5C
+        cmp word ptr ds:[0xB7CD78], 0xFFFF
+        jmp dword ptr [g_clearNext]
+    bad:
+        mov eax, 1                      // clear
+        ret
+    }
+}
+bool PatchEntry(uintptr_t at, const uint8_t* expect, size_t n, void* stub) {
+    auto* p = reinterpret_cast<uint8_t*>(at);
+    if (memcmp(p, expect, n) != 0) return false;   // another mod is there: leave it
+    DWORD old;
+    if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+    p[0] = 0xE9;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(stub) - (at + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    return true;
+}
+bool PatchLineOfSight() {
+    static const uint8_t los[12] = {0x83, 0xEC, 0x60, 0x66, 0x81, 0x3D, 0x78, 0xCD, 0xB7, 0x00, 0xFF, 0xFF};
+    static const uint8_t clr[12] = {0x83, 0xEC, 0x5C, 0x66, 0x81, 0x3D, 0x78, 0xCD, 0xB7, 0x00, 0xFF, 0xFF};
+    const bool a = PatchEntry(ADDR_Los, los, 12, reinterpret_cast<void*>(&LosStub));
+    const bool b = PatchEntry(ADDR_Clear, clr, 12, reinterpret_cast<void*>(&ClearStub));
+    return a && b;
+}
+
+// CPopulation::AddPed (0x612710, cdecl, (pedType, model, pos*, wander)) makes the ped of the type: types 4 to 31
+// but 21 (bum) have a case, the others fall to one that takes the wander flag as the ped (2026-12-13, 0x6129E1
+// reading 0x15: ped 1). The type comes from the population tables the Peds zone writes. Such a type becomes a
+// civilian (4). The entry of this exe is nop + jmp 0x4018C3 (where mov eax, fs:[0] then jumps back to 0x612716):
+// the stub does that mov and jumps on.
+constexpr uintptr_t ADDR_AddPed = 0x612710, ADDR_AddPedNext = 0x612716;
+uintptr_t g_addPedNext = ADDR_AddPedNext;
+int __cdecl FixPedType(int type) {
+    static int s_logged = 0;
+    if (++s_logged <= 20) Log("population: ped of type %d asked (no such type): a civilian instead", type);
+    return 4;
+}
+__declspec(naked) void AddPedStub() {
+    __asm {
+        mov eax, [esp + 4]
+        cmp eax, 21
+        je bad
+        sub eax, 4
+        cmp eax, 0x1B
+        jbe ok
+    bad:
+        push dword ptr [esp + 4]
+        call FixPedType
+        add esp, 4
+        mov [esp + 4], eax
+    ok:
+        mov eax, fs:[0]
+        jmp dword ptr [g_addPedNext]
+    }
+}
+bool PatchAddPed() {
+    static const uint8_t expect[6] = {0x90, 0xE9, 0xAD, 0xF1, 0xDE, 0xFF};
+    auto* p = reinterpret_cast<uint8_t*>(ADDR_AddPed);
+    if (memcmp(p, expect, 6) != 0) return false;
+    DWORD old;
+    if (!VirtualProtect(p, 6, PAGE_EXECUTE_READWRITE, &old)) return false;
+    p[0] = 0xE9;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&AddPedStub) - (ADDR_AddPed + 5));
+    p[5] = 0x90;
+    VirtualProtect(p, 6, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 6);
+    return true;
+}
+
+// CPedGroupPlacer::PlaceRandomGroup (0x5FD330, thiscall, (type, count, pos*, ...)) makes a gang of count peds
+// into an array on its stack, then their group: a group has 8 members. The size is drawn between two constants
+// (0x86C6C4 and 0x86C6C8, 1 and 5) that the Peds zone writes: a bigger gang ran past the array, and a null ped
+// became a follower (0x5F8025, 2026-12-13). Bigger gangs stay, up to 8.
+constexpr uintptr_t ADDR_PlaceGroup = 0x5FD330, ADDR_PlaceGroupNext = 0x5FD336;
+uintptr_t g_placeGroupNext = ADDR_PlaceGroupNext;
+int g_gangCuts = 0;
+__declspec(naked) void PlaceGroupStub() {
+    __asm {
+        mov eax, [esp + 8]              // count
+        cmp eax, 8
+        jle ok
+        mov dword ptr [esp + 8], 8
+        inc g_gangCuts
+    ok:
+        mov eax, fs:[0]                 // the instruction the jump replaced
+        jmp dword ptr [g_placeGroupNext]
+    }
+}
+bool PatchPlaceGroup() {
+    static const uint8_t expect[6] = {0x64, 0xA1, 0x00, 0x00, 0x00, 0x00};
+    auto* p = reinterpret_cast<uint8_t*>(ADDR_PlaceGroup);
+    if (memcmp(p, expect, 6) != 0) return false;
+    DWORD old;
+    if (!VirtualProtect(p, 6, PAGE_EXECUTE_READWRITE, &old)) return false;
+    p[0] = 0xE9;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&PlaceGroupStub) - (ADDR_PlaceGroup + 5));
+    p[5] = 0x90;
+    VirtualProtect(p, 6, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 6);
+    return true;
+}
+
+// CAEAudioEnvironment::GetDistanceAttenuation (0x4D7F20, cdecl, float dist): under 128 m it reads a table at
+// dist * 10. A distance below 0 or not a number read before the table (0x4D7F55, twice: once from a NaN camera,
+// once at -210000 m from the ambience tracks, 2026-12-13). Such a distance becomes 0.
+constexpr uintptr_t ADDR_Atten = 0x4D7F20, ADDR_AttenNext = 0x4D7F2A;
+uintptr_t g_attenNext = ADDR_AttenNext;
+int g_attenCuts = 0;
+__declspec(naked) void AttenStub() {
+    __asm {
+        mov eax, [esp + 4]
+        test eax, eax
+        js bad                          // below 0 (and -0, harmless)
+        and eax, 0x7F800000
+        cmp eax, 0x7F800000
+        jne ok                          // finite: as before (+inf is above 128 anyway)
+        mov eax, [esp + 4]
+        test eax, 0x007FFFFF
+        jz ok                           // +inf
+    bad:
+        mov dword ptr [esp + 4], 0
+        inc g_attenCuts
+    ok:
+        fld dword ptr [esp + 4]         // the two instructions the jump replaced
+        fcomp dword ptr ds:[0x858BF4]
+        jmp dword ptr [g_attenNext]
+    }
+}
+bool PatchAtten() {
+    static const uint8_t expect[10] = {0xD9, 0x44, 0x24, 0x04, 0xD8, 0x1D, 0xF4, 0x8B, 0x85, 0x00};
+    auto* p = reinterpret_cast<uint8_t*>(ADDR_Atten);
+    if (memcmp(p, expect, 10) != 0) return false;
+    DWORD old;
+    if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+    p[0] = 0xE9;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&AttenStub) - (ADDR_Atten + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    return true;
+}
+
 void __cdecl HookedGameProcess() {
     g_origGameProcess();
     EngineTick();
@@ -314,10 +655,7 @@ void __cdecl HookedGameProcess() {
 
 // ---- HUD ---------------------------------------------------------------------------------------------------
 void DrawHud() {
-    Hud::State st{E01(), g_paused, false, g_seed, g_showMeter, g_showNames, Survival::Active() ? "survival" : Modes::Name(Modes::Get())};
-    float synced;
-    uint32_t syncSeed = 0;
-    if (Chaos::Synced(synced, &syncSeed)) { st.synced = true; st.seed = syncSeed; st.mode = "sync"; }
+    Hud::State st{E01(), g_paused, g_seed, g_showMeter, g_showNames, Survival::Active() ? "survival" : Modes::Name(Modes::Get())};
     Hud::Draw(st);
 }
 
@@ -337,7 +675,13 @@ void Init() {
     swprintf_s(g_ini, L"%s.ini", path);
     swprintf_s(g_logPath, L"%s.log", path);
     g_log = IniInt(L"General", L"Log", 1, ini) != 0;
-    if (g_log) { FILE* f = nullptr; if (_wfopen_s(&f, g_logPath, L"w") == 0 && f) fclose(f); }
+    if (g_log) {   // the last run's log stays as .prev.log: a game started again right after a crash keeps its report
+        wchar_t prev[MAX_PATH];
+        swprintf_s(prev, L"%s.prev.log", path);
+        MoveFileExW(g_logPath, prev, MOVEFILE_REPLACE_EXISTING);
+        FILE* f = nullptr;
+        if (_wfopen_s(&f, g_logPath, L"w") == 0 && f) fclose(f);
+    }
 
     if (!IniInt(L"General", L"Enabled", 1, ini)) { Log("disabled in ini"); return; }
     g_speedMinutes = float(IniInt(L"General", L"Speed", 60, ini));
@@ -356,7 +700,11 @@ void Init() {
     QueryPerformanceFrequency(&g_freq);
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
-    g_rng.Seed(g_seed ? g_seed : uint32_t(t.QuadPart) ^ GetTickCount());
+    // No seed in the ini: a random one, short enough to type, logged so that a crash can be played again
+    const bool randomSeed = g_seed == 0;
+    if (randomSeed) { Rng r; r.Seed(uint32_t(t.QuadPart) ^ GetTickCount()); g_seed = 1 + r.Next() % 999999u; }
+    g_runSeed = g_seed;
+    g_rng.Seed(g_seed);
 
     Chaos::Init(path, ini, g_rng.Next());
     Modes::Init(ini);
@@ -375,8 +723,16 @@ void Init() {
                    && HookCall(SITE_Weave2, reinterpret_cast<void*>(&HookedWeave2), reinterpret_cast<void**>(&g_origWeave2), EXPECT_Weave)
                    && PatchWeaveLoop();
     Log("traffic weave guard %d", int(okW));
+    Log("path search guard %d", int(PatchPathSearch()));
+    Log("death cleanup guard %d/6", PatchSectorDelete());
+    Log("line of sight guard %d", int(PatchLineOfSight()));
+    Log("ped type guard %d", int(PatchAddPed()));
+    Log("gang size guard %d", int(PatchPlaceGroup()));
+    Log("sound distance guard %d", int(PatchAtten()));
     if (!ok3) Log("WARNING: save hook failed, glitched values could end up in a save");
-    Log("SA.Randomizer %s ready (tick hook %d, meter hook %d, speed %.0f min, start %.0f, seed %u)", Version, ok1, ok2, g_speedMinutes, g_entropy, g_seed);
+    Log("SA.Randomizer %s ready (tick hook %d, meter hook %d, speed %.0f min, start %.0f)", Version, ok1, ok2, g_speedMinutes, g_entropy);
+    Log(randomSeed ? "seed %u (random: Seed=%u in the ini plays the same zones and values again)" : "seed %u (from the ini)",
+        g_seed, g_seed);
 }
 
 }  // namespace

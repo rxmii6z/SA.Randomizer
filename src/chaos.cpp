@@ -44,10 +44,8 @@ struct Active {
     float age = 0, duration = 0, rate = 0, strength = 0, budget = 0;
     int writes = 0;
     std::vector<Held> held;   // values the game keeps rewriting: put back every tick
-    // Two random streams: the globals one only depends on the zone's seed (with Sync=1 both players make the
-    // same global writes); the objects one also on what is in the pools here, which differs between players.
+    // Two random streams: the globals one only depends on the zone's seed; the objects one is for the pools.
     Rng rng, rngObj;
-    int64_t id = -1;          // Sync=1: the time slot that started it
     uint32_t serial = 0;      // launch number, for the HUD cards
     float e = 0;              // entropy when it started
     int style = 0;            // the run's glitch style (Style)
@@ -71,6 +69,12 @@ FILE* g_journal = nullptr;
 wchar_t g_journalPath[MAX_PATH], g_susPath[MAX_PATH];
 wchar_t g_iniPath[MAX_PATH];
 volatile bool g_crashed = false;
+// A fault another handler caught (the game went on): noted once, then left alone. Its CRASH line still blames
+// the writes before it, the fault was real; but the run can still end cleanly, and the same place faulting
+// every frame does not blame each write that follows.
+volatile uintptr_t g_faultPending = 0;
+uintptr_t g_survived[16];
+int g_survivedN = 0;
 volatile int g_writesSinceCrash = 0;   // a fault the game survives can come again: noted once per new writes
 PVOID g_veh = nullptr;
 
@@ -85,6 +89,35 @@ constexpr Span Excluded[] = {
     {0xA9B0C8, 0xAAE948},   // CModelInfo::ms_modelInfoPtrs
     {0xB74480, 0xB744C0},   // CPools
     {0xB72CB0, 0xB73800},   // keyboard, mouse and pad states (a "held" key: Esc pressed every frame)
+    {0x9690F8, 0x9690FC},   // a road node address (area, node) of CCarCtrl::GenerateCarCreationCoors2, unnamed in
+                            // gta-reversed: new cars start their route there (2026-12-13: a garbage area sent
+                            // CPathFind::DoPathSearch 0x451719 off the node arrays)
+    // Arrays of live game objects (layouts from gta-reversed): an "active" flag, a type, an id or a count in
+    // them points the game at something that is not there (2026-12-13: a projectile slot set active with no
+    // projectile, CProjectileInfo::Update 0x738B64 read a null object)
+    {0xC09920, 0xC0AFC0},   // CPedGroups::ms_groups (8 x 0x2D4): members, leader, counts
+    {0xC091F0, 0xC09290},   // CGangs::Gang (10 x 0x10): ped model preference and weapon types
+    {0xC403A8, 0xC403E0},   // CShadows: the index list of the shadow quads, the empty bunch list and the number
+                            // of shadows stored this frame: more than were stored and RenderStoredShadows draws
+                            // empty ones with no texture (0x70AA31, 2026-12-13, Visual zone)
+    {0xC40430, 0xC4B6B0},   // CShadows: stored, poly bunches (linked lists), static and permanent shadows
+    {0xC89110, 0xC89628},   // CProjectileInfo::ms_apProjectile and gaProjectileInfo (32 x 0x24)
+    {0xC89690, 0xC8A7C0},   // CShotInfo::aShotInfos (100 x 0x2C): active flags, weapon types, creators
+    // RenderWare plugin offsets: where each plugin's data sits in every atomic, clump, geometry, frame,
+    // texture... (the value Rp*RegisterPlugin returned, kept in a global; the 32 found by scanning the exe for
+    // the calls). Changed, every object reads its plugin data at the wrong place: the breakable plugin
+    // destructor freed a vertex as a pointer when a model was unloaded (0x59CDA9 twice, 0x59D80F, 2026-12-13:
+    // g_BreakablePlugin at 0xBB4238 was 0xD3 then 0x874 in place of 0x74, written by the Misc zone).
+    {0x8D12BC, 0x8D12C0}, {0x8D12C4, 0x8D12C8}, {0x8D12C8, 0x8D12CC}, {0x8D12CC, 0x8D12D0},
+    {0x8D6080, 0x8D6084}, {0x8D608C, 0x8D6090}, {0x8D6090, 0x8D6094}, {0x8D6094, 0x8D6098},
+    {0xB4E9E0, 0xB4E9E4}, {0xB5F878, 0xB5F87C}, {0xBB4238, 0xBB423C}, {0xC3A1E0, 0xC3A1E4},
+    {0xC87C5C, 0xC87C60}, {0xC88018, 0xC8801C}, {0xC92478, 0xC9247C}, {0xC924D8, 0xC924DC},
+    {0xC924DC, 0xC924E0}, {0xC925A4, 0xC925A8}, {0xC925A8, 0xC925AC}, {0xC925AC, 0xC925B0},
+    {0xC925B0, 0xC925B4}, {0xC926B0, 0xC926B4}, {0xC926E8, 0xC926EC}, {0xC926EC, 0xC926F0},
+    {0xC978A0, 0xC978A4}, {0xC978A4, 0xC978A8}, {0xC978A8, 0xC978AC}, {0xC9AB74, 0xC9AB78},
+    {0xC9AB84, 0xC9AB88}, {0xC9AB88, 0xC9AB8C}, {0xC9B8C8, 0xC9B8CC}, {0xC9B8D0, 0xC9B8D4},
+    {0x969A3C, 0x969A40},   // CPedToPlayerConversations: the ped the scan is at, an index into the ped pool: below 0
+                            // it reads before the pool, a fault every frame (0x43B202, 2026-12-13)
     {0xC81340, 0xC81344},   // CWeather::Earthquake: the camera shakes as in an explosion, and the game never resets it
     // CTimer, from the QueryPerformanceCounter pointer (0xB7CB28) on: the code map put the timer's code with the
     // weather's (same address range), and a changed cycles-per-millisecond (0xB7CB2C) breaks every frame's
@@ -109,6 +142,19 @@ bool InExcluded(uint32_t a) {
     return false;
 }
 
+// CGame::Shutdown (0x53C900..0x53CA00) on the stack: the player quit. CWorld::ShutDown then deletes every entity
+// of the sector lists, a ghost one too (2026-12-13, after 25 minutes of play): the run was fine.
+bool Closing(const CONTEXT* c) {
+    if (!c) return false;
+    const uint32_t* sp = reinterpret_cast<const uint32_t*>(uintptr_t(c->Esp));
+    for (int k = 0; k < 256; ++k) {
+        uint32_t v;
+        if (!ReadProcessMemory(GetCurrentProcess(), sp + k, &v, 4, nullptr)) break;
+        if (v > 0x53C900 && v < 0x53CA00) return true;
+    }
+    return false;
+}
+
 LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
     switch (e->ExceptionRecord->ExceptionCode) {
     case EXCEPTION_ACCESS_VIOLATION: case EXCEPTION_ILLEGAL_INSTRUCTION: case EXCEPTION_PRIV_INSTRUCTION:
@@ -123,12 +169,25 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* e) {
             gameCode = !VirtualQuery(reinterpret_cast<void*>(at), &mbi, sizeof mbi) || mbi.Type != MEM_IMAGE;
         }
         if (!gameCode || g_changes.empty() || !g_writesSinceCrash || !g_journal) break;
+        if (Closing(e->ContextRecord)) {   // the game is being closed: nothing to learn from, nothing to blame
+            static bool s_said = false;
+            if (!s_said) { s_said = true; Log("a fault at %08X while the game was closing: not a crash, not blamed", unsigned(at)); }
+            break;
+        }
+        bool seen = false;
+        for (int i = 0; i < g_survivedN; ++i) seen |= g_survived[i] == at;
+        if (seen) break;
         g_crashed = true;
+        g_faultPending = at;
         g_writesSinceCrash = 0;
-        fprintf(g_journal, "CRASH %08X at %08X\n", unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at));
+        fprintf(g_journal, "# held %d %d\nCRASH %08X at %08X\n", int(g_playSeconds), int(g_fullSeconds),
+                unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at));
         fflush(g_journal);
-        Log("CRASH: exception %08X at %08X (%d values changed): the last writes go to the blacklist on the next start",
-            unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at), int(g_changes.size()));
+        char held[96];
+        HeldText(held, sizeof held, g_playSeconds, g_fullSeconds);
+        Log("CRASH after %s", held);
+        Log("CRASH: exception %08X at %08X (%d values changed, seed %u): the last writes go to the blacklist on the "
+            "next start", unsigned(e->ExceptionRecord->ExceptionCode), unsigned(at), int(g_changes.size()), unsigned(g_runSeed));
         if (const CONTEXT* c = e->ContextRecord) {   // which pointer was bad, and where it came from
             const auto& r = *e->ExceptionRecord;
             Log("  %s %08X | eax %08X ebx %08X ecx %08X edx %08X esi %08X edi %08X ebp %08X esp %08X",
@@ -209,11 +268,12 @@ void ParoleSurvived(uint32_t key) {
 }
 
 // The blacklist check of a write: false when the key may be written (not banned, or on parole this time).
-bool Banned(uint32_t key, Rng& w, bool& parole) {
+// The parole draw comes from this game's own stream: the write's stream is left alone.
+bool Banned(uint32_t key, Rng&, bool& parole) {
     parole = false;
     if (!g_black.count(key)) return false;
     const auto it = g_sus.find(key);
-    if (it == g_sus.end() || it->second.points != g_banPoints || !w.Chance(ParoleChance)) return true;
+    if (it == g_sus.end() || it->second.points != g_banPoints || !g_rng.Chance(ParoleChance)) return true;
     parole = true;
     return false;
 }
@@ -275,6 +335,8 @@ void BlameLastRun() {
     char line[128];
     bool clean = false;
     int crashes = 0;
+    unsigned seed = 0;   // of that run: "# seed" at the top of the journal
+    int heldPlay = 0, heldFull = 0;   // the last "# held" line
     auto blame = [&]() {
         std::unordered_set<uint32_t> once(window.begin(), window.end());
         for (uint32_t k : once) { Point(k); hit.insert(k); paroled.erase(k); }
@@ -282,7 +344,7 @@ void BlameLastRun() {
     };
     while (fgets(line, sizeof line, f)) {
         if (!strncmp(line, "CLEAN", 5)) { clean = true; continue; }
-        if (line[0] == '#') continue;
+        if (line[0] == '#') { sscanf_s(line, "# seed %u", &seed); sscanf_s(line, "# held %d %d", &heldPlay, &heldFull); continue; }
         if (!strncmp(line, "CRASH", 5)) { ++crashes; blame(); continue; }
         if (!strncmp(line, "FREEZE", 6) || !strncmp(line, "BLAME", 5)) {   // blamed at the time
             for (uint32_t k : window) paroled.erase(k);
@@ -308,8 +370,11 @@ void BlameLastRun() {
     SaveSuspects();
     int banned = 0, suspects = 0;
     for (const auto& [k, s] : g_sus) if (s.points) ++(s.points >= g_banPoints ? banned : suspects);
-    if (crashes) Log("last run: %d crash(es), %d keys got a point; %d banned, %d suspects", crashes, int(hit.size()), banned, suspects);
-    else Log("last run ended cleanly; %d banned, %d suspects", banned, suspects);
+    char held[96];
+    HeldText(held, sizeof held, float(heldPlay), float(heldFull));
+    if (crashes) Log("last run (seed %u, held %s): %d crash(es), %d keys got a point; %d banned, %d suspects", seed,
+                     held, crashes, int(hit.size()), banned, suspects);
+    else Log("last run (seed %u, held %s) ended cleanly; %d banned, %d suspects", seed, held, banned, suspects);
 }
 
 // ---- writes ------------------------------------------------------------------------------------------------
@@ -517,6 +582,11 @@ bool WriteObject(Active& z, Rng& w, int style) {
     if (!t.direct) {
         const ZVar v{t.addr, uint8_t(z.zone), t.type, 0, 0};
         if (!Mutate(v, z.strength, t.shared ? w : z.rngObj, val, style)) return false;
+        if (t.keep) {   // flags the game cannot lose keep their state
+            const uint32_t orig = ReadOriginal(t.addr, TypeSize(t.type));
+            val = (val & ~t.keep) | (orig & t.keep);
+            if (val == orig) return false;
+        }
     }
     Record(z, t.addr, t.key, val, TypeSize(t.type), Objects::Live(t.pool), t.pool, t.slot, t.gen, parole);   // the AI rewrites some
     return true;
@@ -527,7 +597,18 @@ struct Bound { uint32_t addr; float lo, hi; };
 constexpr Bound Bounds[] = {
     {0x8D5038, 15.0f, 150.0f},   // CDraw::ms_fFOV: 0 or less is an infinite projection (white screen)
 };
+// Globals the game divides integers by (found by scanning every div/idiv of the exe for a global divisor, or a
+// register loaded from one just before): 0 there is a divide-by-zero crash (0x5DF465, CPed::SetGunFlashAlpha
+// by the gun flash time 0x8D1370, zeroed by the Peds zone, 2026-12-13). Any other value is fair.
+struct Divisor { uint32_t addr; uint8_t size; };
+constexpr Divisor Divisors[] = {
+    {0x8D1370, 2}, {0x8E242C, 4}, {0x8E3FF8, 4}, {0x969078, 4}, {0xA43C78, 4},
+    {0xB7015C, 4}, {0xB74384, 1}, {0xC17044, 4}, {0xC17048, 4},
+};
+
 bool InBounds(uint32_t addr, uint32_t val) {
+    for (const Divisor& d : Divisors)
+        if (d.addr == addr) return (d.size == 1 ? (val & 0xFF) : d.size == 2 ? (val & 0xFFFF) : val) != 0;
     for (const Bound& b : Bounds)
         if (b.addr == addr) {
             float f;
@@ -548,14 +629,14 @@ bool WriteOne(Active& z, Rng& w, int style) {
     if (Repeat(z, v.addr, w)) return false;
     uint32_t val;
     if (!Mutate(v, z.strength, w, val, style) || !InBounds(v.addr, val)) return false;
-    Record(z, v.addr, v.addr, val, TypeSize(v.type), !(v.flags & (F_ReadOnly | F_NeverWritten)), 0, 0, 0, parole);
+    const bool hold = !(v.flags & (F_ReadOnly | F_NeverWritten));
+    Record(z, v.addr, v.addr, val, TypeSize(v.type), hold, 0, 0, 0, parole);
     return true;
 }
 
 // Each planned write takes exactly one number from the zone's stream, whatever happens to it, and uses it as
-// the seed of its own stream for its tries. With Sync=1 both machines then make write k of a zone at the same
-// moment from the same seed: a try that fails on one side only (a banned key, a model not loaded) shifts
-// nothing after it.
+// the seed of its own stream for its tries: a try that fails (a banned key, a model not loaded) shifts nothing
+// after it, and the same seed plays the same writes again.
 void Writes(Active& z, int n) {
     for (int i = 0; i < n; ++i) {
         Rng w;
@@ -602,14 +683,13 @@ bool IsActive(int zone) {
     return false;
 }
 
-void Launch(int zone, float e, float duration, uint32_t seed, int64_t id, float age) {
+void Launch(int zone, float e, float duration, uint32_t seed, float age) {
     int slot = 0;
     while (slot < MaxActive && g_active[slot].zone >= 0) ++slot;
     if (slot == MaxActive) return;
     Active& z = g_active[slot];
     z = Active{};
     z.zone = zone;
-    z.id = id;
     z.serial = ++g_launches;
     z.age = age;
     z.rng.Seed(seed);
@@ -619,8 +699,8 @@ void Launch(int zone, float e, float duration, uint32_t seed, int64_t id, float 
     z.strength = 0.3f + 0.7f * std::sqrt(e);
     z.duration = duration;
     z.rate = Lerp(0.5f, g_rateMax, e) * g_zoneRate[zone];
-    Log("zone %s start (%s, entropy %.0f %%, %.0f writes/s for %.0f s%s)", ZoneLabel[zone], StyleName[z.style], e * 100.0f, z.rate, z.duration - age,
-        id >= 0 ? ", sync" : "");
+    Log("zone %s start (%s, entropy %.0f %%, %.0f writes/s for %.0f s)", ZoneLabel[zone], StyleName[z.style], e * 100.0f, z.rate,
+        z.duration - age);
     if (age < 1.0f) Writes(z, 1 + int(z.rate * 0.5f));   // a small burst to make it felt at once
 }
 
@@ -648,84 +728,7 @@ float Duration(int zone, float e, float r01) {
 void Start(float e) {
     const int zone = PickZone(g_rng.F(), true);
     if (zone < 0) return;
-    Launch(zone, e, Duration(zone, e, g_rng.F()), g_rng.Next(), -1, 0.0f);
-}
-
-// ---- Sync=1 ------------------------------------------------------------------------------------------------
-// Both players get the same zones at the same moment without talking to each other: the zones are a pure
-// function of the UTC clock (kept within a second by Windows) and of the shared seed. Time is cut into slots
-// of SyncSlot seconds; each slot may start a zone, decided by a hash of (seed, slot). Entropy is a function of
-// the clock too: it rises from 0 to 100 % over Speed minutes, then starts again.
-constexpr double SyncSlot = 4.0;
-uint32_t g_syncSeed = 0;
-float g_syncPeriod = 3600.0f;   // seconds from 0 to 100 %
-bool  g_sync = false;
-
-double UtcNow() {
-    FILETIME ft;
-    GetSystemTimeAsFileTime(&ft);
-    const uint64_t t = (uint64_t(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;   // 100 ns since 1601
-    return double(t - 116444736000000000ull) * 1e-7;                              // seconds since 1970
-}
-
-float SyncEntropyAt(double t) {
-    const double f = std::fmod(t + double(g_syncSeed % 997u) * 13.0, double(g_syncPeriod)) / double(g_syncPeriod);
-    return float(f);
-}
-
-uint64_t Mix(uint64_t x) {   // splitmix64
-    x += 0x9E3779B97F4A7C15ull;
-    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
-    x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
-    return x ^ (x >> 31);
-}
-
-struct SyncEv { int64_t id; int zone; double start, end; float e; uint32_t seed; };
-
-// The zones running at slot j. Built from a fixed point (a block boundary 64 to 128 slots back) so that it only
-// depends on j: same answer on both machines, whenever each one started.
-void SyncRunning(int64_t j, std::vector<SyncEv>& out) {
-    out.clear();
-    std::vector<SyncEv> acc;
-    const int64_t from = j - (j % 64) - 64;
-    for (int64_t k = from; k <= j; ++k) {
-        const uint64_t h = Mix((uint64_t(g_syncSeed) << 32) ^ uint64_t(k));
-        const double t0 = double(k) * SyncSlot;
-        const float e = SyncEntropyAt(t0);
-        const float p = float(SyncSlot) / Lerp(25.0f, 4.0f, e);   // the same pace as without sync
-        if (float(h & 0xFFFF) / 65536.0f >= p) continue;
-        int running = 0;
-        bool sameZone = false;
-        const int zone = PickZone(float((h >> 16) & 0xFFFF) / 65536.0f, false);
-        if (zone < 0) continue;
-        for (const SyncEv& a : acc) if (a.end > t0) { ++running; sameZone |= a.zone == zone; }
-        if (sameZone || running >= 1 + int(e * float(g_maxZones - 1) + 0.5f)) continue;
-        const float d = Duration(zone, e, float((h >> 32) & 0xFFFF) / 65536.0f);
-        acc.push_back({k, zone, t0, t0 + d, e, uint32_t(h >> 48) * 2654435761u ^ uint32_t(k)});
-    }
-    const double now = double(j) * SyncSlot;
-    for (const SyncEv& a : acc) if (a.end > now) out.push_back(a);
-}
-
-// Sync zones stopped here (F8, F10, F11, menu, cutscene) are not started again: restarted, the same stream
-// would write the very same values (with F8, the ones just blamed).
-std::unordered_set<int64_t> g_syncDropped;
-
-void SyncTick() {
-    const double now = UtcNow();
-    const int64_t j = int64_t(std::floor(now / SyncSlot));
-    static std::vector<SyncEv> running;
-    static int64_t lastJ = INT64_MIN;
-    if (j != lastJ) { SyncRunning(j, running); lastJ = j; }
-    for (const SyncEv& ev : running) {
-        if (now < ev.start || now >= ev.end) continue;
-        bool there = false;
-        for (const Active& z : g_active) there |= z.id == ev.id && z.zone >= 0;
-        if (there) continue;
-        if (IsActive(ev.zone) || g_syncDropped.count(ev.id)) continue;   // a local one (F12) holds the zone
-        if (ev.end - now < 2.0) continue;                                 // nothing left of it
-        Launch(ev.zone, ev.e, float(ev.end - ev.start), ev.seed, ev.id, float(now - ev.start));
-    }
+    Launch(zone, e, Duration(zone, e, g_rng.F()), g_rng.Next(), 0.0f);
 }
 
 }  // namespace
@@ -759,11 +762,6 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
                                                                           // broken map for good; kept weather: stuck
     }
     g_rng.Seed(seed);
-    g_sync = IniInt(L"General", L"Sync", 0, ini) != 0;
-    g_syncSeed = uint32_t(IniInt(L"General", L"Seed", 0, ini));
-    if (!g_syncSeed) g_syncSeed = 0x5A2026u;   // both players without a seed still match
-    g_syncPeriod = float(IniInt(L"General", L"Speed", 60, ini)) * 60.0f;
-    if (g_syncPeriod < 60.0f) g_syncPeriod = 60.0f;
     Objects::Init(IniInt(L"General", L"Playable", 1, ini) != 0);
     swprintf_s(g_journalPath, L"%s.journal.log", basePath);
     swprintf_s(g_susPath, L"%s.suspects.txt", basePath);
@@ -780,10 +778,19 @@ void Init(const wchar_t* basePath, const wchar_t* ini, uint32_t seed) {
         len += snprintf(sizes + len, sizeof sizes - size_t(len), " %s %d+%dB%s", ZoneSection[k], int(g_index[k].size()), Objects::Bytes(k), g_zoneOn[k] ? "" : "(off)");
     Log("zones:%s; %d excluded, %d banned", sizes, excluded, int(g_black.size()));
     g_journal = _wfsopen(g_journalPath, L"w", _SH_DENYNO);   // readable while the game runs
+    if (g_journal) { fprintf(g_journal, "# seed %u\n", unsigned(g_runSeed)); fflush(g_journal); }
     g_veh = AddVectoredExceptionHandler(1, OnException);
 }
 
 void Tick(float dt, float e) {
+    if (const uintptr_t at = g_faultPending) {   // the game is still running: the fault was caught
+        g_faultPending = 0;
+        g_crashed = false;
+        if (g_survivedN < 16) g_survived[g_survivedN++] = at;
+        if (g_journal) { fprintf(g_journal, "# survived %08X\n", unsigned(at)); fflush(g_journal); }
+        Log("  the game went on after that fault (another handler caught it): not a crash, %08X is left alone now",
+            unsigned(at));
+    }
     Sweep();
     struct AtEnd { ~AtEnd() { Objects::Reinstance(); } } atEnd;   // the drawn meshes changed this tick
     for (int i = 0; i < MaxActive; ++i) {
@@ -796,7 +803,6 @@ void Tick(float dt, float e) {
         if (n > 0) { z.budget -= float(n); Writes(z, n); }
         Hold(z);
     }
-    if (g_sync) { SyncTick(); return; }
     if (!g_auto) return;
     g_nextIn -= dt;
     if (g_nextIn <= 0.0f) {
@@ -807,12 +813,14 @@ void Tick(float dt, float e) {
     }
 }
 
-void Force(float e) { Start(e); }
+void Force(float e) {
+    Start(e);
+}
 
 bool ForceZone(int zone, float e) {
     if (zone < 0 || zone >= ZoneCount || IsActive(zone)) return false;
     if (g_index[zone].empty() && !Objects::Bytes(zone)) return false;
-    Launch(zone, e, Duration(zone, e, g_rng.F()), g_rng.Next(), -1, 0.0f);
+    Launch(zone, e, Duration(zone, e, g_rng.F()), g_rng.Next(), 0.0f);
     return IsActive(zone);
 }
 
@@ -832,7 +840,7 @@ int StartAmong(const int* zones, int n, float e) {
     if (!total) return -1;
     int x = g_rng.Int(total);
     for (int k = 0; k < ZoneCount; ++k) {
-        if (x < w[k]) { Launch(k, e, Duration(k, e, g_rng.F()), g_rng.Next(), -1, 0.0f); return IsActive(k) ? k : -1; }
+        if (x < w[k]) { Launch(k, e, Duration(k, e, g_rng.F()), g_rng.Next(), 0.0f); return IsActive(k) ? k : -1; }
         x -= w[k];
     }
     return -1;
@@ -859,7 +867,7 @@ int PickZones(int* out, int n, uint32_t seed) {
 // ---- fixed rules (Survival): the player's own settings are kept aside for the time of a run ----------------
 struct Saved {
     bool on[ZoneCount]; int weight[ZoneCount]; float rate[ZoneCount], length[ZoneCount]; bool persist[ZoneCount];
-    float zoneDuration, rateMax; int maxZones; bool chaos, sync, autoStart;
+    float zoneDuration, rateMax; int maxZones; bool chaos, autoStart;
 };
 Saved g_saved;
 bool  g_ruled = false;
@@ -871,7 +879,7 @@ void SetRules(const Rules* r) {
             g_saved.length[k] = g_zoneLength[k]; g_saved.persist[k] = g_persist[k];
         }
         g_saved.zoneDuration = g_zoneDuration; g_saved.rateMax = g_rateMax; g_saved.maxZones = g_maxZones;
-        g_saved.chaos = g_chaos; g_saved.sync = g_sync; g_saved.autoStart = g_auto;
+        g_saved.chaos = g_chaos; g_saved.autoStart = g_auto;
         g_ruled = true;
     }
     if (r) {
@@ -880,7 +888,7 @@ void SetRules(const Rules* r) {
             g_zoneLength[k] = r->length[k]; g_persist[k] = r->persist[k];
         }
         g_zoneDuration = r->zoneDuration; g_rateMax = r->rateMax; g_maxZones = r->maxZones;
-        g_chaos = false; g_sync = false; g_auto = true;
+        g_chaos = false; g_auto = true;
         g_nextIn = 5.0f;
         g_rng.Seed(r->seed);
         return;
@@ -891,7 +899,7 @@ void SetRules(const Rules* r) {
         g_zoneLength[k] = g_saved.length[k]; g_persist[k] = g_saved.persist[k];
     }
     g_zoneDuration = g_saved.zoneDuration; g_rateMax = g_saved.rateMax; g_maxZones = g_saved.maxZones;
-    g_chaos = g_saved.chaos; g_sync = g_saved.sync; g_auto = g_saved.autoStart;
+    g_chaos = g_saved.chaos; g_auto = g_saved.autoStart;
     g_ruled = false;
 }
 
@@ -945,9 +953,6 @@ int MaxZonesLimit() { return MaxActive; }
 
 void StopAll() {
     Sweep();   // StopAll comes from the keys, the menu, a cutscene: not always right after a tick
-    for (const Active& z : g_active)
-        if (z.zone >= 0 && z.id >= 0) g_syncDropped.insert(z.id);
-    if (g_syncDropped.size() > 512) g_syncDropped.clear();   // old slots: never asked again
     for (int i = 0; i < MaxActive; ++i) End(i, true);
     Undo::RestoreAll();
     g_changes.clear();
@@ -970,7 +975,9 @@ void OnFreeze() {
     }
     if (g_journal) { fputs("FREEZE\n", g_journal); fflush(g_journal); }
     Objects::MeshChanged();   // shown again at the next tick (this is the watchdog thread)
-    Log("freeze: the last %d writes got a point, the last %d changes undone", blamed, undone);
+    char held[96];
+    HeldText(held, sizeof held, g_playSeconds, g_fullSeconds);
+    Log("freeze after %s: the last %d writes got a point, the last %d changes undone", held, blamed, undone);
 }
 
 // The player saw something broken (black screen, garbage on screen...): not a crash, so the journal would never
@@ -993,7 +1000,7 @@ void Blame() {
 
 uint32_t Written() { return g_written; }
 
-void BlameBefore(uint32_t mark) {
+void BlameBefore(uint32_t mark, const char* what) {
     if (g_changes.empty()) return;
     // g_changes[i] is write number g_written - size + i: the writes before the mark end at index n
     const uint32_t after = g_written - mark;
@@ -1003,15 +1010,24 @@ void BlameBefore(uint32_t mark) {
         if (!Objects::Harmless(g_changes[i].key)) { Point(g_changes[i].key); ++blamed; }
     SaveSuspects();
     if (g_journal) { fputs("BLAME\n", g_journal); fflush(g_journal); }
-    Log("player thrown out again and again: the %d writes before it got a point, everything undone", blamed);
+    Log("%s again and again: the %d writes before the first time got a point, everything undone", what, blamed);
     StopAll();
 }
 
+void NoteHeld() {
+    if (g_journal) { fprintf(g_journal, "# held %d %d\n", int(g_playSeconds), int(g_fullSeconds)); fflush(g_journal); }
+}
 void Shutdown() {
     if (g_veh) { RemoveVectoredExceptionHandler(g_veh); g_veh = nullptr; }
     if (!g_journal) return;
     // after a crash or a freeze the process often still ends through ExitProcess: that is not a clean exit
-    if (!g_crashed) fputs("CLEAN\n", g_journal);
+    if (!g_crashed) {
+        NoteHeld();
+        fputs("CLEAN\n", g_journal);
+        char held[96];
+        HeldText(held, sizeof held, g_playSeconds, g_fullSeconds);
+        Log("game closed normally: held %s", held);
+    }
     fclose(g_journal);
     g_journal = nullptr;
 }
@@ -1023,12 +1039,6 @@ bool AnyActive() {
 int Changes() { return Undo::Count(); }
 int Blacklisted() { return int(g_black.size()); }
 
-bool Synced(float& entropy01, uint32_t* seed) {
-    if (!g_sync) return false;
-    entropy01 = SyncEntropyAt(UtcNow());
-    if (seed) *seed = g_syncSeed;
-    return true;
-}
 int Suspects() { int n = 0; for (const auto& [k, s] : g_sus) if (s.points && s.points < g_banPoints) ++n; return n; }
 
 bool ActiveView(int i, ZoneView& v) {
@@ -1047,4 +1057,5 @@ bool GetEnd(uint32_t n, ZoneEnd& e) {
     e = g_ends[n % EndRing];
     return true;
 }
+
 }  // namespace Chaos

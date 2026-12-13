@@ -174,11 +174,10 @@ void DrawBar(const State& s) {
     if (e > 0) Rect(x1, y1, x1 + (x2 - x1) * e, y2, s.paused ? RGBA{120, 120, 120, 255} : col);
 
     char t[96];
-    const bool area = Modes::Get() == Modes::M_Contamination && !s.synced;
+    const bool area = Modes::Get() == Modes::M_Contamination;
     int len = snprintf(t, sizeof t, "%s %.0f%%  %s", area ? "AREA" : "ENTROPY", e * 100.0f, s.paused ? "PAUSED" : s.mode);
     for (char* c = t; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = char(*c - 32);
-    if (s.synced) snprintf(t + len, sizeof t - len, "  SYNC %u", s.seed);
-    else if (s.seed) snprintf(t + len, sizeof t - len, "  SEED %u", s.seed);
+    if (s.seed) snprintf(t + len, sizeof t - len, "  SEED %u", s.seed);
     Font(1, 0.22f, 0.62f, 1);
     Text(x1, y2 + 2.0f, t, s.paused ? 0xFF50DCFFu : 0xFFDCDCDCu);
     const char* ev;

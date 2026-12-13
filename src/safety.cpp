@@ -98,8 +98,38 @@ bool CameraBroken() {
 }
 void RestoreCamera() { reinterpret_cast<void(__thiscall*)(uintptr_t)>(CamRestore)(TheCamera); }
 
+// The matrix is only the result: each frame the follow camera builds it from its CCam (3 of them at +0x174,
+// 0x238 each: angles, speeds, distances, source, front, FOV...), smoothed from the frame before. One NaN in
+// there and the matrix is NaN again the next frame, whatever was undone (2026-12-13: white screen for good,
+// every write undone, F8 restored the matrix 20 times). Every value of the camera that is not finite goes to 0,
+// then each CCam gets CCam::Init (0x50E490: front, up, mode, distance...) and a sane FOV. -1 (0xFFFFFFFF) is
+// an integer, not a NaN of the maths: it stays.
+constexpr uintptr_t CamInit = 0x50E490, CamsOfs = 0x174, CamSize = 0x238, CameraSize = 0xD78, CamFovOfs = 0xB4;
+int SweepCamera() {
+    int fixed = 0;
+    char where[160] = "";
+    int len = 0;
+    for (uintptr_t o = 0x04; o + 4 <= CameraSize; o += 4) {   // from the placement on (vtable at 0)
+        uint32_t& v = Mem<uint32_t>(TheCamera + o);
+        if ((v & 0x7F800000u) != 0x7F800000u || v == 0xFFFFFFFFu) continue;
+        if (fixed < 10 && len < 140) len += snprintf(where + len, sizeof where - len, " +%X", unsigned(o));
+        v = 0;
+        ++fixed;
+    }
+    for (int c = 0; c < 3; ++c) {
+        const uintptr_t cam = TheCamera + CamsOfs + CamSize * uintptr_t(c);
+        reinterpret_cast<void(__thiscall*)(uintptr_t)>(CamInit)(cam);
+        float& fov = Mem<float>(cam + CamFovOfs);
+        if (!(fov >= 10.0f && fov <= 170.0f)) fov = 70.0f;
+    }
+    static int s_logged = 0;
+    if (fixed && ++s_logged <= 10) Log("camera: %d values were not finite, set to 0 (at%s), the 3 cams re-initialised", fixed, where);
+    return fixed;
+}
+
 bool RepairCamera(bool force) {
     if (!force && !CameraBroken()) return false;
+    SweepCamera();
     const uintptr_t m = Mem<uintptr_t>(TheCamera + 0x14);
     if (m && CameraBroken()) {   // a sane matrix first: Restore keeps the position as its start
         float* v = &Mem<float>(m);
@@ -148,9 +178,23 @@ bool Rescue(uintptr_t e, float* p) {
     float to[3];
     const bool here = std::isfinite(p[0]) && std::isfinite(p[1]) && FindGroundNear(p[0], p[1], to);
     if (!here && !(g_hasGround && FindGroundNear(g_ground[0], g_ground[1], to))) {
-        if (!g_hasGood) return false;
-        to[0] = g_good[0]; to[1] = g_good[1]; to[2] = g_good[2] + 1.0f;
+        // No ground found at all: the collision around is not loaded (2026-12-13: put back again and again into
+        // the same void, forever). CStreaming::LoadSceneCollision (0x40ED80, cdecl, CVector*) loads it now,
+        // with the buildings, around the last ground (or here), and the search runs once more.
+        float at[3] = {p[0], p[1], p[2]};
+        if (g_hasGround) { at[0] = g_ground[0]; at[1] = g_ground[1]; at[2] = g_ground[2]; }
+        else if (g_hasGood) { at[0] = g_good[0]; at[1] = g_good[1]; at[2] = g_good[2]; }
+        if (std::isfinite(at[0]) && std::isfinite(at[1]) && std::isfinite(at[2])) {
+            static int s_loads = 0;
+            if (++s_loads <= 10) Log("no ground around the player: collision loaded at %.0f %.0f %.0f", at[0], at[1], at[2]);
+            reinterpret_cast<void(__cdecl*)(const float*)>(0x40ED80)(at);
+            if (FindGroundNear(at[0], at[1], to)) goto found;
+        }
+        if (g_hasGround) { to[0] = g_ground[0]; to[1] = g_ground[1]; to[2] = g_ground[2] + 1.0f; }
+        else if (g_hasGood) { to[0] = g_good[0]; to[1] = g_good[1]; to[2] = g_good[2] + 1.0f; }
+        else return false;
     }
+found:
     p[0] = to[0]; p[1] = to[1]; p[2] = to[2];
     float* v = &Mem<float>(e + 0x44);   // move and turn speed
     for (int i = 0; i < 6; ++i) v[i] = 0.0f;
@@ -165,8 +209,10 @@ bool PlayerGuard() {
     if (e != g_guarded) { g_guarded = e; g_hasGood = false; }   // got in or out: the new entity's place
     float* p = PosOf(e);
     if (!InWorld(p)) return Rescue(e, p);
-    g_good[0] = p[0]; g_good[1] = p[1]; g_good[2] = p[2];
-    g_hasGood = true;
+    if (p[2] > -10.0f) {   // falling under the sea is not a good place: put back there, falling again (2026-12-13)
+        g_good[0] = p[0]; g_good[1] = p[1]; g_good[2] = p[2];
+        g_hasGood = true;
+    }
     const DWORD now = GetTickCount();
     if (now - g_groundAt > 500) {   // twice a second: standing on real ground here?
         g_groundAt = now;

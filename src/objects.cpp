@@ -40,13 +40,18 @@ const Range Ranges[] = {
     {Z_Physics, K_PedPool, 0x44, 0x9C}, {Z_Physics, K_PedPool, 0xA0, 0xB8},
     {Z_Physics, K_VehPool, 0x44, 0x9C}, {Z_Physics, K_VehPool, 0xA0, 0xB8},
     {Z_Physics, K_ObjPool, 0x44, 0x9C}, {Z_Physics, K_ObjPool, 0xA0, 0xB8},
-    {Z_Physics, K_ObjPool, 0x138, 0x19C},   // CObject: health, break state, object flags...
+    {Z_Physics, K_ObjPool, 0x138, 0x17C},   // CObject: health, break state, object flags... (0x17C on: the fields
+                                            // of its subclasses, cutscene and hand objects, projectiles: pointers)
     // ... elasticity, then the collision records, impulses, damage and contact entities
     {Z_Collision, K_PedPool, 0x9C, 0xA0}, {Z_Collision, K_PedPool, 0xB8, 0x138},
     {Z_Collision, K_VehPool, 0x9C, 0xA0}, {Z_Collision, K_VehPool, 0xB8, 0x138},
     {Z_Collision, K_ObjPool, 0x9C, 0xA0}, {Z_Collision, K_ObjPool, 0xB8, 0x138},
     // collision models of every model: bounding box and sphere, the spheres, the boxes, the mesh
-    {Z_Collision, K_ColModel, 0x00, 0x28}, {Z_Collision, K_ColSphere, 0x00, 0x10},
+    // the bounding box min.x/min.y (0x00-0x08) and max.x/max.y (0x0C-0x14) are left out: CEntity::Remove
+    // finds the sectors a building or dummy is in from them (GetBoundRect). Changed while it is in the world,
+    // it is taken out of the wrong sectors and stays in its own once freed: the ghosts that crash the death
+    // cleanup (0x49646550, 2026-12-13, three times). Their heights and the bounding sphere still change.
+    {Z_Collision, K_ColModel, 0x08, 0x0C}, {Z_Collision, K_ColModel, 0x14, 0x28}, {Z_Collision, K_ColSphere, 0x00, 0x10},
     {Z_Collision, K_ColBox, 0x00, 0x18}, {Z_Collision, K_ColVertex, 0, 6}, {Z_Collision, K_ColVertex, 0, 6},
     // CPed's own part: AI, intelligence, stats, health, weapons slots, anims... Not its audio entities (ped
     // sounds +0x13C, speech +0x294, weapon sounds +0x394): bank and slot numbers, sound ids. A wrong one is
@@ -80,6 +85,20 @@ constexpr int RangeCount = int(sizeof Ranges / sizeof Ranges[0]);
 // type, a slot. Changing one is a crash when the object goes, never a glitch (2026-12-12, two PCs).
 struct Hole { Kind kind; uint16_t lo, hi; };
 const Hole Holes[] = {
+    // CBaseModelInfo flags (+0x12, from gta-reversed): the second byte is the special type (glass, tree...),
+    // the vehicle mod slot, "owns its collision model" of clumps. The first byte has "owns its collision model"
+    // too (bit 5), "is a LOD" (bit 7) and "pre-rendered" (bit 0): kept by ModelFlagsKeep below. A model that
+    // takes a shared collision for its own frees it on unload, and the next user reads freed memory.
+    {K_ModelInfo, 0x13, 0x14},
+    // CPhysical's collision part (layout from gta-reversed, 0x138 = sizeof): the count of entities it touched
+    // bounds a loop over a 6-slot array, the surface type indexes the surface table, the rest are pointers.
+    // The same in the three pools. (2026-12-13: an entity freed but still in a sector list, 0x49646550 twice.)
+    {K_PedPool, 0xB8, 0xD4}, {K_VehPool, 0xB8, 0xD4}, {K_ObjPool, 0xB8, 0xD4},   // fake physics, count, surface,
+                                                                              // collided entities
+    {K_PedPool, 0xDC, 0xE0}, {K_VehPool, 0xDC, 0xE0}, {K_ObjPool, 0xDC, 0xE0},   // damage entity
+    {K_PedPool, 0xF8, 0x100}, {K_VehPool, 0xF8, 0x100}, {K_ObjPool, 0xF8, 0x100},   // piece type, attached to
+    {K_PedPool, 0x128, 0x12C}, {K_VehPool, 0x128, 0x12C}, {K_ObjPool, 0x128, 0x12C},   // ignored collision
+    {K_PedPool, 0x134, 0x138}, {K_VehPool, 0x134, 0x138}, {K_ObjPool, 0x134, 0x138},   // shadow data
     // CObject (size 0x17C; layout from gta-reversed, anchors +0x14A and +0x16A seen in ~CObject)
     {K_ObjPool, 0x13C, 0x140},   // object type (mission, temp...): decides when and how it is removed
     {K_ObjPool, 0x144, 0x14C},   // col damage effect, special col response (switches), garage door index, last
@@ -106,6 +125,14 @@ const Hole Holes[] = {
     {K_VehPool, 0x4AC, 0x4B0},   // road block peds: position index and count
     {K_VehPool, 0x508, 0x50C},   // last weapon type that hit it: looked up in the weapon infos
     {K_VehPool, 0x514, 0x518},   // vehicle weapon in use
+    // CAutoPilot at +0x390 (0x98 bytes, Traffic zone): the route is road node and link numbers
+    // (2026-12-13: a garbage area number sent CCarCtrl::PickNextNodeRandomly 0x42E09C off the node arrays)
+    {K_VehPool, 0x390, 0x39C},   // current, starting and ending node addresses (area, node)
+    {K_VehPool, 0x3A4, 0x3AA},   // current, next and previous link addresses
+    {K_VehPool, 0x3B4, 0x3BC},   // lane numbers, driving style, car mission, temp action: indexes and switches
+    {K_VehPool, 0x3C4, 0x3C6},   // temp action mode, mission mode counter
+    {K_VehPool, 0x3F8, 0x425},   // path find nodes (8 addresses) and their count, target and obstructing
+                                 // entity pointers, vehicle recording id
     {K_VehPool, 0x590, 0x59C},   // vehicle type and subtype (which class the game takes it for), remap txds
     // CAutomobile (anchors from gta-reversed: damage manager +0x5A0, wheel col points +0x724, flags +0x868,
     // audio revs +0x964). On a bike or a boat these bytes are other fields: they are just left alone too.
@@ -185,7 +212,7 @@ void ListNear();
 extern std::vector<uint16_t> g_near;
 extern DWORD g_nearAt;
 // Mostly (85 %) a model around the player, or the change would land on one of 20000 models, far away; the
-// surroundings differ between coop players, so that pick uses the local stream (local = true).
+// surroundings are this game's own, so that pick uses the local stream (local = true).
 bool PickCol(Rng& rng, Rng& localRng, bool needData, ColPick& c, bool& local) {
     if (GetTickCount() - g_nearAt > 1000) ListNear();
     for (int tries = 0; tries < 16; ++tries) {
@@ -302,8 +329,8 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
         break;
     case K_Handling: obj = HandlingBase() + 0xE0u * uintptr_t(rngOut->Int(210)); break;
     case K_WeaponInfo: obj = 0xC8AAB8u + 0x70u * uintptr_t(rngOut->Int(80)); break;
-    case K_ModelInfo: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(rngOut->Int(20000))); break;
-    case K_VehModel: obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(400 + rngOut->Int(212))); break;
+    case K_ModelInfo: t.slot = uint16_t(rngOut->Int(20000)); obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(t.slot)); break;
+    case K_VehModel: t.slot = uint16_t(400 + rngOut->Int(212)); obj = Mem<uintptr_t>(ModelPtrs + 4u * uintptr_t(t.slot)); break;
     case K_ColModel: {
         ColPick c;
         bool loc;
@@ -339,7 +366,7 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
         const int axis = vr.Int(3);
         t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
         t.key = 0xF0000000u | (uint32_t(K_ColVertex) << 16) | uint32_t(axis * 2);
-        t.pool = 5; t.slot = uint16_t(c.id); t.gen = uint32_t(c.data);
+        t.pool = 8; t.slot = uint16_t(c.id); t.gen = uint32_t(verts);   // tied to the vertex array, as below
         t.type = T_u16; t.direct = true;
         int16_t o;
         if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
@@ -365,7 +392,7 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
             const int axis = lr.Int(3);
             t.addr = uint32_t(verts + uintptr_t(v) * 6u + 2u * uintptr_t(axis));
             t.key = 0xF0000000u | (uint32_t(K_NearCol) << 16);
-            t.pool = 5; t.gen = uint32_t(verts);   // the vertex array itself, as for the drawn meshes
+            t.pool = 8; t.gen = uint32_t(verts);   // the vertex array itself, as for the drawn meshes
             t.type = T_u16; t.direct = true;
             int16_t o;
             if (!Undo::Original(t.addr, &o, 2)) o = Mem<int16_t>(t.addr);
@@ -448,6 +475,7 @@ bool Pick(int zone, Rng& shared, Rng& local, float s, Target& t) {
     t.addr = uint32_t(obj + ofs);
     t.key = 0xF0000000u | (uint32_t(r->kind) << 16) | (ofs & ~3u);   // by dword: a field learns as one key
     t.type = uint8_t(size == 4 ? (LooksLikeFloat(whole) ? T_f32 : T_i32) : size == 2 ? T_u16 : T_u8);
+    if (r->kind == K_ModelInfo && ofs == 0x12) t.keep = 0xA1;   // draw last, additive, no z, shadows, backface: fair
     return true;
 }
 
@@ -461,7 +489,11 @@ bool StillThere(uint8_t pool, uint16_t slot, uint32_t gen) {
         return flags && slot < size && flags[slot] == gen;
     }
     case 4: return ColModelOf(slot) == gen;   // the model was streamed out: its col model went with it
-    case 5: {   // the collision streamed out, or in again with its vertices elsewhere
+    case 5: {   // spheres and boxes: the collision data streamed out (gen = the data)
+        const uintptr_t c = ColModelOf(slot);
+        return c && Mem<uintptr_t>(c + 0x2C) == gen;
+    }
+    case 8: {   // collision vertices: streamed out, or in again with its vertices elsewhere (gen = the array)
         const uintptr_t c = ColModelOf(slot);
         const uintptr_t data = c ? Mem<uintptr_t>(c + 0x2C) : 0;
         return data && PointsToMemory(uint32_t(data)) && Mem<uintptr_t>(data + 0x14) == gen;

@@ -376,6 +376,10 @@ def main():
         z = NAME_ZONE.get(full, CLASS_ZONE.get(cls, zone))
         if t in ("i32", "u16", "u8") and ID_NAME.search(full.split("::")[1]) and not decl.startswith(("float", "std::array<float")):
             z = "x-Ids"
+        # text: a byte changed in a message can take its end away, and the next print runs past the font buffer
+        # into the font states (2026-12-13: a garbage font texture index, CSprite2d::SetRenderState 0x727B45)
+        if "*" not in decl and ("GxtChar" in decl or re.search(r"\bchar\s*\[|std::array<char", decl)):
+            z = "x-Text"
         if zone.startswith("x-") and not z.startswith("x-"):
             z = zone   # touched by excluded code: stays out whatever its name
         if z != zone:

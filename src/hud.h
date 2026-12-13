@@ -7,7 +7,6 @@ namespace Hud {
 struct State {
     float entropy01;
     bool  paused;
-    bool  synced;       // Sync=1: the seed is the shared one
     uint32_t seed;      // 0: none to show
     bool  showBar, showCards;
     const char* mode;   // shown after the entropy

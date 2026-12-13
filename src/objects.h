@@ -17,9 +17,10 @@ struct Target {
     uint16_t slot;    // pool slot, model id or path area
     uint8_t  type;    // VType guessed from the bytes there
     uint8_t  pool;    // 0 = static table; 1 ped, 2 vehicle, 3 object pool; 4 col model, 5 col data, 6 path area,
-                      // 7 drawn mesh (slot = model id, gen = RpGeometry)
+                      // 7 drawn mesh, 8 collision mesh (slot = model id, gen = their vertex array)
+    uint32_t keep;    // bits of the value that keep their original state (flags the game cannot lose)
     bool     direct;  // value is already set
-    bool     shared;  // drawn from the shared stream (same on both machines with Sync=1): mutate with it too
+    bool     shared;  // drawn from the zone's stream (not the local one): mutate with it too
 };
 
 void Init(bool playable);   // playable: the player's ped and vehicle are never touched
