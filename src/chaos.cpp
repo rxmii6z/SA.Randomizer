@@ -278,12 +278,16 @@ bool Banned(uint32_t key, Rng&, bool& parole) {
     return false;
 }
 
+// The built-in ban list's generation (defaultban.inc): a suspects file says which one it took, and only the
+// keys added after it are put in (1: the two test PCs, 2: the long runs).
+constexpr int DefaultsGen = 2;
+
 // "<key> <points> <safe> <name>", banned ones first. Rewritten whole.
 void SaveSuspects() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_susPath, L"w") != 0 || !f) return;
     fprintf(f, "# SA.Randomizer: suspects (points >= %d = banned). Delete this file to start over.\n", g_banPoints);
-    fprintf(f, "#defaults 1\n");   // the built-in list is in already: not again (a paroled key would be banned again)
+    fprintf(f, "#defaults %d\n", DefaultsGen);   // the built-in list is in already: not again (a paroled key would be banned again)
     char name[96];
     for (int pass = 0; pass < 2; ++pass)
         for (const auto& [k, s] : g_sus)
@@ -295,10 +299,10 @@ void SaveSuspects() {
 void LoadSuspects() {
     FILE* f = nullptr;
     char line[128];
-    bool defaultsIn = false;
+    int defaultsIn = 0;   // the "#defaults N" line of the file: the list it took (0: none yet)
     if (_wfopen_s(&f, g_susPath, L"r") == 0 && f) {
         while (fgets(line, sizeof line, f)) {
-            if (!strncmp(line, "#defaults 1", 11)) { defaultsIn = true; continue; }
+            if (sscanf_s(line, "#defaults %d", &defaultsIn) == 1) continue;
             unsigned k = 0;
             int pts = 0, safe = 0;
             if (sscanf_s(line, "%x %d %d", &k, &pts, &safe) < 2 || !k || pts <= 0) continue;
@@ -310,16 +314,16 @@ void LoadSuspects() {
         }
         fclose(f);
     }
-    // banned out of the box (both test PCs): a new player does not have to crash on them first
-    struct Default { uint32_t key; uint16_t points; };
+    // banned out of the box (the test PCs): a new player does not have to crash on them first
+    struct Default { uint32_t key; uint16_t points; int gen = 1; };   // gen: the list it came with (DefaultsGen)
     static const Default defaults[] = {
 #include "defaultban.inc"
     };
-    if (!defaultsIn)
-        for (const Default& d : defaults) {
-            Suspect& sp = g_sus[d.key];
-            if (sp.points < d.points) sp.points = d.points;
-        }
+    for (const Default& d : defaults) {   // only the keys added since this file took the list
+        if (d.gen <= defaultsIn) continue;
+        Suspect& sp = g_sus[d.key];
+        if (sp.points < d.points) sp.points = d.points;
+    }
     for (const auto& [k, s] : g_sus) if (s.points >= g_banPoints) g_black.insert(k);
 }
 

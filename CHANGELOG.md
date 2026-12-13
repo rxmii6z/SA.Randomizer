@@ -51,6 +51,8 @@ every crash met was traced to its cause, then guarded or excluded, instead of ba
   free again. A guilty one crashes once more and is banned for good
 
 ### Changed
+- 21 more keys banned out of the box: those with 4 points or more after the long runs (one PC, once the crashes
+  met were guarded). A suspects file of an older version gets them too, once (`#defaults 2`)
 - code cleanup: unused addresses and functions removed, the v1 blacklist conversion removed, the ini and player
   helpers shared in common.h, crash stacks name their module like freeze stacks, player and camera repairs
   have their own log caps
