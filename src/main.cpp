@@ -648,6 +648,48 @@ bool PatchAtten() {
     return true;
 }
 
+// CPlayerPed::ReApplyMoveAnims (0x609650) compares each move anim the player has with the one of the player's
+// anim group (CAnimManager::GetAnimAssociation, 0x4D3A60, the call at 0x60969F) and reads it without a check.
+// A group without that anim (CPlayerPed::ProcessAnimGroups adds an offset to the default motion group, and a
+// changed threshold of it, 0x86D1D4 by the Peds zone, led to one) gave null: 0x6096A4, 2026-12-13. The lookup
+// goes through a check: none found, the anim the player has is kept (a fake with its own hierarchy).
+constexpr uintptr_t SITE_MoveAnim = 0x60969F, ADDR_GetAssoc = 0x4D3A60;
+uintptr_t g_getAssoc = ADDR_GetAssoc;
+uint8_t g_fakeAssoc[0x20];
+int g_animMisses = 0;
+void __cdecl AnimMissing(int group, int id) {
+    if (++g_animMisses <= 10) Log("player move anims: anim %d not in anim group %d, the current one kept", id, group);
+}
+__declspec(naked) void MoveAnimStub() {
+    __asm {
+        push dword ptr [esp + 8]        // id
+        push dword ptr [esp + 8]        // group
+        call dword ptr [g_getAssoc]
+        add esp, 8
+        test eax, eax
+        jnz done
+        push dword ptr [esp + 8]
+        push dword ptr [esp + 8]
+        call AnimMissing
+        add esp, 8
+        mov eax, [esi + 0x14]           // the association the player has: its hierarchy
+        mov dword ptr [g_fakeAssoc + 0x10], eax
+        lea eax, g_fakeAssoc
+    done:
+        ret
+    }
+}
+bool PatchMoveAnims() {
+    auto* p = reinterpret_cast<uint8_t*>(SITE_MoveAnim);
+    if (p[0] != 0xE8 || uintptr_t(SITE_MoveAnim + 5 + *reinterpret_cast<int32_t*>(p + 1)) != ADDR_GetAssoc) return false;
+    DWORD old;
+    if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+    *reinterpret_cast<int32_t*>(p + 1) = int32_t(reinterpret_cast<uintptr_t>(&MoveAnimStub) - (SITE_MoveAnim + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    return true;
+}
+
 void __cdecl HookedGameProcess() {
     g_origGameProcess();
     EngineTick();
@@ -729,6 +771,7 @@ void Init() {
     Log("ped type guard %d", int(PatchAddPed()));
     Log("gang size guard %d", int(PatchPlaceGroup()));
     Log("sound distance guard %d", int(PatchAtten()));
+    Log("move anim guard %d", int(PatchMoveAnims()));
     if (!ok3) Log("WARNING: save hook failed, glitched values could end up in a save");
     Log("SA.Randomizer %s ready (tick hook %d, meter hook %d, speed %.0f min, start %.0f)", Version, ok1, ok2, g_speedMinutes, g_entropy);
     Log(randomSeed ? "seed %u (random: Seed=%u in the ini plays the same zones and values again)" : "seed %u (from the ini)",

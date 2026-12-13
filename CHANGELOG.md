@@ -5,6 +5,8 @@
 From the first test evening on two PCs (both suspects files compared).
 
 ### Added
+- move anim guard: a player anim group without a walk, run or idle anim no longer crashes (0x6096A4): the
+  player keeps the anim it has, and the log says which group missed it
 - sound distance guard: a sound distance below 0 or not a number is 0. The game read its attenuation table
   before its start (0x4D7F55: a NaN camera once, an ambience track at -210000 m)
 - the last run's log is kept as `SA.Randomizer.prev.log`: a game started again right after a crash no longer
