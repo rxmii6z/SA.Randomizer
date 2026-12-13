@@ -84,7 +84,8 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 **Blacklist**
 - every write made just before a crash or a freeze gets a point; a value is banned at 2 points and every 20 writes
   it survives take a point back, so one unlucky crash does not ban an innocent value
-- a built-in list of values known to crash (banned on two test PCs on their own) is banned from the start
+- a built-in list of values known to crash (banned on two test PCs, then in long runs at 100 % entropy) is banned
+  from the start
 - false positives: a value banned on the bare minimum is tried again once in a while, and freed if the game
   survives it
 - **F8** when something is broken without crashing (black screen, unplayable camera): the last writes get a point
