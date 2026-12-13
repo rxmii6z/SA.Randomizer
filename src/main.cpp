@@ -1,4 +1,4 @@
-// SA.Randomizer - the game's memory goes bad, one zone at a time (GTA San Andreas 1.0 US).
+// SA.Randomizer - random values in the game's memory, zone after zone (GTA San Andreas 1.0 US).
 //
 // Zones of the game's globals (camera, physics, traffic, audio...: see zones.h and tools/zonemap.py) are picked
 // by weight from the ini and corrupted for a while (chaos.cpp). Every change goes through the undo journal: F10

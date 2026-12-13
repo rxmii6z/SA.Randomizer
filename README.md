@@ -1,6 +1,6 @@
 # SA.Randomizer
 
-ASI plugin for **GTA San Andreas 1.0 US** that slowly breaks the game: its memory goes bad, one zone at a time.
+ASI plugin for **GTA San Andreas 1.0 US** that slowly breaks the game: random values in its memory, zone after zone.
 
 There are no hand-made glitches in it. The mod writes random values into the game's own memory, aimed at one part
 of the game at a time: the camera, physics, collisions, traffic, peds, vehicles, audio, the HUD, the weather, the
