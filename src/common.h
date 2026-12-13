@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cwchar>
 
-constexpr const char* Version = "0.1-test";
+constexpr const char* Version = "1.0.0-beta";
 
 void Log(const char* fmt, ...);
 extern uint32_t g_runSeed;

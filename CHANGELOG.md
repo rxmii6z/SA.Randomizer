@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## v1.0.0 beta - 2026-12-13
 
-From the first test evening on two PCs (both suspects files compared).
+From the test evenings on two PCs (both suspects files compared) and long runs (25 minutes at 100 % entropy):
+every crash met was traced to its cause, then guarded or excluded, instead of banning addresses blindly.
 
 ### Added
 - vehicle component guard: a car, bike or boat asked for the position of a component it has not (the heli sound's
