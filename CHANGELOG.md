@@ -5,6 +5,8 @@
 From the first test evening on two PCs (both suspects files compared).
 
 ### Added
+- vehicle component guard: a car, bike or boat asked for the position of a component it has not (the heli sound's
+  component, 0x8CBD4C, written by the Audio zone) gives its own position instead of crashing (0x7F0995)
 - move anim guard: a player anim group without a walk, run or idle anim no longer crashes (0x6096A4): the
   player keeps the anim it has, and the log says which group missed it
 - sound distance guard: a sound distance below 0 or not a number is 0. The game read its attenuation table

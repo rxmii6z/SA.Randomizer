@@ -648,6 +648,71 @@ bool PatchAtten() {
     return true;
 }
 
+// GetComponentWorldPosition of cars, bikes and boats (0x6A2210, 0x6B5990, 0x6F01D0) reads the vehicle's node of
+// the component without a bound. The heli sound asks for the component at 0x8CBD4C (Audio zone): at 401 the game
+// took a field of the car for a frame, 0x7F0995, 2026-12-13. A component past the vehicle's nodes gives the
+// vehicle's position.
+constexpr uintptr_t g_compCarNext = 0x6A221B, g_compBikeNext = 0x6B599B, g_compBoatNext = 0x6F01DB;
+int g_compMisses = 0;
+void __stdcall CompFallback(uintptr_t veh, float* out, int comp) {
+    const uintptr_t m = Mem<uintptr_t>(veh + 0x14);
+    const float* pos = m ? reinterpret_cast<const float*>(m + 0x30) : reinterpret_cast<const float*>(veh + 4);
+    out[0] = pos[0]; out[1] = pos[1]; out[2] = pos[2];
+    if (++g_compMisses <= 10) Log("vehicle component %d out of range: the vehicle's position used", comp);
+}
+__declspec(naked) void CompCarStub() {
+    __asm {
+        cmp dword ptr [esp + 4], 25
+        jae bad
+        mov eax, dword ptr [esp + 4]
+        mov eax, dword ptr [ecx + eax * 4 + 0x648]
+        jmp dword ptr [g_compCarNext]
+    bad:
+        push dword ptr [esp + 4]        // component
+        push dword ptr [esp + 12]       // out
+        push ecx
+        call CompFallback
+        ret 8
+    }
+}
+__declspec(naked) void CompBikeStub() {
+    __asm {
+        cmp dword ptr [esp + 4], 10
+        jae bad
+        mov edx, dword ptr [esp + 4]
+        mov eax, dword ptr [ecx + edx * 4 + 0x5A0]
+        jmp dword ptr [g_compBikeNext]
+    bad:
+        push dword ptr [esp + 4]        // component
+        push dword ptr [esp + 12]       // out
+        push ecx
+        call CompFallback
+        ret 8
+    }
+}
+__declspec(naked) void CompBoatStub() {
+    __asm {
+        cmp dword ptr [esp + 4], 10
+        jae bad
+        mov eax, dword ptr [esp + 4]
+        mov ecx, dword ptr [ecx + eax * 4 + 0x5B0]
+        jmp dword ptr [g_compBoatNext]
+    bad:
+        push dword ptr [esp + 4]        // component
+        push dword ptr [esp + 12]       // out
+        push ecx
+        call CompFallback
+        ret 8
+    }
+}
+int PatchComponents() {
+    static const uint8_t car[11] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0x84, 0x81, 0x48, 0x06, 0x00, 0x00};
+    static const uint8_t bike[11] = {0x8B, 0x54, 0x24, 0x04, 0x8B, 0x84, 0x91, 0xA0, 0x05, 0x00, 0x00};
+    static const uint8_t boat[11] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0x8C, 0x81, 0xB0, 0x05, 0x00, 0x00};
+    return int(PatchEntry(0x6A2210, car, 11, &CompCarStub)) + int(PatchEntry(0x6B5990, bike, 11, &CompBikeStub)) +
+           int(PatchEntry(0x6F01D0, boat, 11, &CompBoatStub));
+}
+
 // CPlayerPed::ReApplyMoveAnims (0x609650) compares each move anim the player has with the one of the player's
 // anim group (CAnimManager::GetAnimAssociation, 0x4D3A60, the call at 0x60969F) and reads it without a check.
 // A group without that anim (CPlayerPed::ProcessAnimGroups adds an offset to the default motion group, and a
@@ -772,6 +837,7 @@ void Init() {
     Log("gang size guard %d", int(PatchPlaceGroup()));
     Log("sound distance guard %d", int(PatchAtten()));
     Log("move anim guard %d", int(PatchMoveAnims()));
+    Log("vehicle component guard %d/3", PatchComponents());
     if (!ok3) Log("WARNING: save hook failed, glitched values could end up in a save");
     Log("SA.Randomizer %s ready (tick hook %d, meter hook %d, speed %.0f min, start %.0f)", Version, ok1, ok2, g_speedMinutes, g_entropy);
     Log(randomSeed ? "seed %u (random: Seed=%u in the ini plays the same zones and values again)" : "seed %u (from the ini)",
