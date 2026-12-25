@@ -6,12 +6,15 @@
 - dying of hunger again and again: the Misc zone could write the hour of the player's last hunger check, and the
   game then counted one hour of hunger per tick. The player starved in 2 seconds, lost all health, and again after
   each respawn until the zone ended. The player's hunger is never touched now
+- crash in the traffic code (0x424529, and a divide by zero at 0x424541): the Traffic zone wrote road node addresses
+  kept by CCarCtrl::GenerateCarCreationCoors2. Only one of the four was protected, now all are (3 crashes in 4 runs
+  before, none in 4 after)
 - the mod did nothing with Silent's ASI Loader: it waited for a call that only Ultimate ASI Loader makes. It now
   starts with the game, whatever loaded it
 - on a gta_sa.exe that is not 1.0 US, the mod does nothing and says so in its log
 
 ### Changed
-- Survival ruleset **S3**: the same numbers as S2, without the player's hunger. S2 scores stay in
+- Survival ruleset **S3**: the same numbers as S2, without the player's hunger and the road node addresses. S2 scores stay in
   `SA.Randomizer.scores.txt` but are not shown, they cannot be compared
 
 ## v1.0.0 beta - 2026-12-13

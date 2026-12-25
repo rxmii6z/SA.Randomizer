@@ -89,9 +89,9 @@ constexpr Span Excluded[] = {
     {0xA9B0C8, 0xAAE948},   // CModelInfo::ms_modelInfoPtrs
     {0xB74480, 0xB744C0},   // CPools
     {0xB72CB0, 0xB73800},   // keyboard, mouse and pad states (a "held" key: Esc pressed every frame)
-    {0x9690F8, 0x9690FC},   // a road node address (area, node) of CCarCtrl::GenerateCarCreationCoors2, unnamed in
-                            // gta-reversed: new cars start their route there (2026-12-13: a garbage area sent
-                            // CPathFind::DoPathSearch 0x451719 off the node arrays)
+    {0x9690F8, 0x96910C},   // the 4 road node addresses (area, node) kept by CCarCtrl::GenerateCarCreationCoors2, unnamed in
+                            // gta-reversed: new cars start their route there. A garbage one read a node off the arrays
+                            // (0x451719 on 2026-12-13, 0x424529 and a divide by zero at 0x424541 on 2026-12-25)
     // Arrays of live game objects (layouts from gta-reversed): an "active" flag, a type, an id or a count in
     // them points the game at something that is not there (2026-12-13: a projectile slot set active with no
     // projectile, CProjectileInfo::Update 0x738B64 read a null object)

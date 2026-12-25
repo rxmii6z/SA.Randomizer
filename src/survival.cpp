@@ -3,7 +3,7 @@
 // Ruleset S3 (change any number here, or what the zones hold, and the name must change too, or scores stop being
 // comparable). S1 -> S2 (2026-12-12): the same numbers, but the zones were sorted again by the variable names
 // (gta-reversed): ids, counters and the pad left out, new values in. S2 -> S3 (2026-12-25): the player's hunger
-// left out of Misc, it killed the player again and again.
+// left out of Misc, it killed the player again and again. The road node addresses left out of Traffic (crash).
 //   zones: all but Missions, weight 10 (Misc 5), Camera and Visual 35 % long, Deform 5x the writes
 //   damage is kept when a zone ends, except Camera, Visual, HUD, Lod and Weather (they would only make the screen
 //   unreadable, or the map broken for good)
