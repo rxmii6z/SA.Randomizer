@@ -129,6 +129,9 @@ constexpr Span Excluded[] = {
     {0xB76838, 0xB76848},
     {0xC71A40, 0xC71AB0},   // CFont details (the meter must stay readable)
     {0xB7CD00, 0xB7D200},   // CWorld::Players
+    {0xB9B8F0, 0xB9B8F8},   // the player's hunger (CPlayerInfo, 0x56E610): the last hour seen, held at another one,
+                            // made every tick a new hour of hunger. CJ starved in 2 s, then lost 2 health a tick,
+                            // and again after each respawn while the zone ran (2026-12-25)
     {0xBA6740, 0xBA8400},   // FrontEndMenuManager
     {0xC17000, 0xC17100},   // RsGlobal
     {0xC8D4B0, 0xC8D4D0},   // game state

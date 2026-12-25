@@ -1,8 +1,9 @@
 // SA.Randomizer - Survival (see survival.h).
 //
-// Ruleset S2 (change any number here, or what the zones hold, and the name must change too, or scores stop being
+// Ruleset S3 (change any number here, or what the zones hold, and the name must change too, or scores stop being
 // comparable). S1 -> S2 (2026-12-12): the same numbers, but the zones were sorted again by the variable names
-// (gta-reversed): ids, counters and the pad left out, new values in.
+// (gta-reversed): ids, counters and the pad left out, new values in. S2 -> S3 (2026-12-25): the player's hunger
+// left out of Misc, it killed the player again and again.
 //   zones: all but Missions, weight 10 (Misc 5), Camera and Visual 35 % long, Deform 5x the writes
 //   damage is kept when a zone ends, except Camera, Visual, HUD, Lod and Weather (they would only make the screen
 //   unreadable, or the map broken for good)
@@ -12,7 +13,7 @@
 //   F10: 3 jokers (a full repair) for 20 % of the points; F8: 5 % of the points
 //   the end: wasted, busted, another save loaded, given up from the menu, or the game crashed / closed
 #include "survival.h"
-namespace { constexpr char Ruleset[] = "S2"; }
+namespace { constexpr char Ruleset[] = "S3"; }
 #include "chaos.h"
 #include "common.h"
 #include "zones.h"
@@ -20,6 +21,7 @@ namespace { constexpr char Ruleset[] = "S2"; }
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace Survival {
@@ -65,18 +67,21 @@ void Today(int& y, int& m, int& d) {
     y = t.wYear; m = t.wMonth; d = t.wDay;
 }
 
-// "<points> <seconds> <yyyy-mm-dd> <S2> <free|daily> <end>"
+// "<points> <seconds> <yyyy-mm-dd> <S3> <free|daily> <end>"
+std::vector<std::string> g_oldScores;   // lines of the other rulesets: not shown, kept in the file
 void SaveScores() {
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_scoresPath, L"w") != 0 || !f) return;
     fprintf(f, "# SA.Randomizer: Survival top 10 (points seconds date rules kind end)\n");
     for (const Score& s : g_scores)
         fprintf(f, "%d %d %04d-%02d-%02d %s %s %s\n", s.points, s.seconds, s.year, s.month, s.day, Ruleset, s.daily ? "daily" : "free", s.end);
+    for (const std::string& l : g_oldScores) fputs(l.c_str(), f);
     fclose(f);
 }
 
 void LoadScores() {
     g_scores.clear();
+    g_oldScores.clear();
     FILE* f = nullptr;
     if (_wfopen_s(&f, g_scoresPath, L"r") != 0 || !f) return;
     char line[160], rules[8], kind[8];
@@ -84,7 +89,7 @@ void LoadScores() {
         Score s{};
         if (sscanf_s(line, "%d %d %d-%d-%d %7s %7s %11s", &s.points, &s.seconds, &s.year, &s.month, &s.day,
                      rules, unsigned(sizeof rules), kind, unsigned(sizeof kind), s.end, unsigned(sizeof s.end)) != 8) continue;
-        if (strcmp(rules, Ruleset) != 0) continue;   // another ruleset: not comparable
+        if (strcmp(rules, Ruleset) != 0) { g_oldScores.push_back(line); continue; }   // another ruleset: not comparable
         s.daily = strcmp(kind, "daily") == 0;
         g_scores.push_back(s);
     }
@@ -117,7 +122,7 @@ void SaveRun() {
     fclose(f);
 }
 
-Chaos::Rules RulesS2(uint32_t seed) {
+Chaos::Rules RulesS3(uint32_t seed) {
     Chaos::Rules r{};
     for (int k = 0; k < ZoneCount; ++k) {
         r.on[k] = k != Z_Missions;
@@ -189,7 +194,7 @@ void Start(bool daily) {
         QueryPerformanceCounter(&t);
         seed = uint32_t(t.QuadPart) ^ GetTickCount();
     }
-    const Chaos::Rules r = RulesS2(seed);
+    const Chaos::Rules r = RulesS3(seed);
     Chaos::SetRules(&r);
     g_on = true;
     g_daily = daily;
@@ -255,7 +260,7 @@ void Blamed() {
 }
 
 const char* RulesName() { return Ruleset; }
-const char* RulesText() { return "S2: 12 min, 4 zones, damage kept"; }
+const char* RulesText() { return "S3: 12 min, 4 zones, damage kept"; }
 
 int Top(Score* out, int n) {
     int k = 0;

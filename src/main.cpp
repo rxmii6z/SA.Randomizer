@@ -772,7 +772,10 @@ void __cdecl HookedRender2d() {
     Menu::Draw();
 }
 
-// Like GetPrivateProfileInt, but also reads hex (0x79).
+// Every address here is for gta_sa.exe 1.0 US, which has 0x94BF at 0x82457C.
+uint32_t ExeSignature() {
+    __try { return Mem<uint32_t>(0x82457C); } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
 
 void Init() {
     wchar_t path[MAX_PATH];
@@ -790,6 +793,10 @@ void Init() {
         if (_wfopen_s(&f, g_logPath, L"w") == 0 && f) fclose(f);
     }
 
+    if (const uint32_t sig = ExeSignature(); sig != 0x94BF) {
+        Log("this gta_sa.exe is not version 1.0 US (0x82457C = %08X): the mod does nothing", unsigned(sig));
+        return;
+    }
     if (!IniInt(L"General", L"Enabled", 1, ini)) { Log("disabled in ini"); return; }
     g_speedMinutes = float(IniInt(L"General", L"Speed", 60, ini));
     g_startEntropy = float(IniInt(L"General", L"StartEntropy", 0, ini));
@@ -843,6 +850,50 @@ void Init() {
     Log(randomSeed ? "seed %u (random: Seed=%u in the ini plays the same zones and values again)" : "seed %u (from the ini)",
         g_seed, g_seed);
 }
+const char* g_startedBy = "the ASI loader (InitializeASI)";
+void StartOnce() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    Init();
+    Log("started by %s", g_startedBy);
+}
+
+// Where a module keeps the address of a function it imports, or null.
+uintptr_t* FindImport(HMODULE mod, const char* dll, const char* function) {
+    auto* const base = reinterpret_cast<uint8_t*>(mod);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+    const DWORD imports = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+    if (!imports) return nullptr;
+    for (auto* d = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + imports); d->Name; ++d) {
+        if (_stricmp(reinterpret_cast<const char*>(base + d->Name), dll) != 0 || !d->OriginalFirstThunk) continue;
+        auto* name = reinterpret_cast<const IMAGE_THUNK_DATA*>(base + d->OriginalFirstThunk);
+        auto* slot = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->FirstThunk);
+        for (; name->u1.AddressOfData; ++name, ++slot)
+            if (!IMAGE_SNAP_BY_ORDINAL(name->u1.Ordinal) &&
+                strcmp(reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + name->u1.AddressOfData)->Name, function) == 0)
+                return reinterpret_cast<uintptr_t*>(&slot->u1.Function);
+    }
+    return nullptr;
+}
+
+// Silent's ASI Loader and others only load the file (no InitializeASI), and little is allowed inside DllMain. The
+// game's WinMain begins with SystemParametersInfoA(SPI_SETFOREGROUNDLOCKTIMEOUT): the mod starts there, whatever
+// loaded it.
+using SysParamsFn = BOOL(WINAPI*)(UINT, UINT, PVOID, UINT);
+SysParamsFn g_origSysParams = nullptr;
+BOOL WINAPI HookedSysParams(UINT action, UINT param, PVOID data, UINT flags) {
+    if (action == SPI_SETFOREGROUNDLOCKTIMEOUT) { g_startedBy = "the game's WinMain"; StartOnce(); }
+    return g_origSysParams(action, param, data, flags);
+}
+void HookGameStart() {
+    uintptr_t* slot = FindImport(GetModuleHandleW(nullptr), "user32.dll", "SystemParametersInfoA");
+    DWORD old;
+    if (!slot || !VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old)) return;
+    g_origSysParams = reinterpret_cast<SysParamsFn>(*slot);
+    *slot = reinterpret_cast<uintptr_t>(&HookedSysParams);
+    VirtualProtect(slot, sizeof *slot, old, &old);
+}
 
 }  // namespace
 
@@ -854,16 +905,11 @@ void Log(const char* fmt, ...) {
     fputc('\n', f); fclose(f);
 }
 
-// Called by Ultimate ASI Loader outside the loader lock.
-extern "C" __declspec(dllexport) void InitializeASI() {
-    static bool done = false;
-    if (done) return;
-    done = true;
-    Init();
-}
+// Called by Ultimate ASI Loader, before the game's own code.
+extern "C" __declspec(dllexport) void InitializeASI() { StartOnce(); }
 
 BOOL APIENTRY DllMain(HMODULE mod, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH) { g_self = mod; DisableThreadLibraryCalls(mod); }
+    if (reason == DLL_PROCESS_ATTACH) { g_self = mod; DisableThreadLibraryCalls(mod); HookGameStart(); }
     if (reason == DLL_PROCESS_DETACH) Chaos::Shutdown();   // normal exit: nothing to learn
     return TRUE;
 }

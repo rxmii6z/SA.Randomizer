@@ -52,7 +52,7 @@ finish, play Rainbomizer. If you want to watch San Andreas fall apart, play this
 - **sandbox**: nothing on its own, zones are started from the menu (Tools) or F12
 
 **Survival** (F6 > Randomizer Mode > Survival)
-- hold on as long as possible while the game falls apart. The rules are fixed (ruleset **S2**, your ini does not
+- hold on as long as possible while the game falls apart. The rules are fixed (ruleset **S3**, your ini does not
   count), so everyone's scores can be compared:
   - all zones but Missions, the damage stays when a zone ends (except Camera, Visual and HUD)
   - the entropy goes from 0 to 100 % in 12 minutes, up to 4 zones at once
@@ -110,7 +110,7 @@ All four can be changed in the ini (`KeyForce`, `KeyPause`, `KeyReset`, `KeyBlam
 ## Requirements
 
 - GTA San Andreas **1.0 US** exe: the memory addresses are for that version only
-- [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)
+- an ASI loader: Silent's ASI Loader or [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)
 
 ## Install
 
